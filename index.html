@@ -4,14 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cybrary content desk</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>try{var P=JSON.parse(localStorage.getItem('desk-prefs')||'{}'),R=document.documentElement;if(P.theme&&P.theme!=='system')R.dataset.theme=P.theme;R.dataset.font=P.font||'barlow';if(P.size&&P.size!==100)R.style.zoom=P.size/100}catch(e){}</script>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f5f6fa,#151728);--line:light-dark(#e3e5ee,#272a40);--ink:light-dark(#14110f,#eceef8);--soft:light-dark(#5b5f70,#a3a7bd);--acc:light-dark(#1d2bd8,#8a93ff);--acc-ink:#fff;--warn:light-dark(#a24a00,#ffb37a);--ok:light-dark(#11734a,#6fe0a8);--bad:light-dark(#b3261e,#ff8a80)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f5f6fa,#151728);--line:light-dark(#e3e5ee,#272a40);--ink:light-dark(#14110f,#eceef8);--soft:light-dark(#5b5f70,#a3a7bd);--acc:light-dark(#14110f,#eceef8);--acc-ink:light-dark(#ffffff,#0d0e18);
+--chris:light-dark(#1f5fd6,#82a9ff);--chris-bg:light-dark(#eef4ff,#131b31);--nick:light-dark(#127a45,#62d898);--nick-bg:light-dark(#ebf8f0,#0f2419);
+--font:Barlow,system-ui,sans-serif;--warn:light-dark(#a24a00,#ffb37a);--ok:light-dark(#11734a,#6fe0a8);--bad:light-dark(#b3261e,#ff8a80)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;margin:0}
-a{color:var(--acc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@font-face{font-family:OpenMono;src:url(fonts/OpenMono-Regular.woff2) format('woff2');font-display:swap}
+:root[data-font=openmono]{--font:OpenMono,ui-monospace,Menlo,monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
+h1,h2,h3{font-family:var(--font);font-weight:600;line-height:1.1;margin:0;letter-spacing:-.01em}
+:root[data-font=openmono] h1,:root[data-font=openmono] h2,:root[data-font=openmono] h3{font-weight:400;letter-spacing:-.02em}
+.x-chris{--x:var(--chris);--xb:var(--chris-bg)}.x-nick{--x:var(--nick);--xb:var(--nick-bg)}
+.xchip{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--xb);color:var(--x);border:1px solid color-mix(in srgb,var(--x) 40%,transparent);white-space:nowrap;flex:none}
+button.use{background:var(--x);border-color:var(--x);color:var(--bg);font-weight:600}
+a{color:var(--ink);text-underline-offset:2px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:40px}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
@@ -42,8 +53,10 @@ nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px}
 .seg button{border:0;min-height:34px;padding:4px 12px;border-radius:7px;background:transparent}
 .seg button.on{background:var(--ink);color:var(--bg)}
+#execSeg button[data-x=chris].on,#cExec button[data-x=chris].on{background:var(--chris);color:var(--bg)}
+#execSeg button[data-x=nick].on,#cExec button[data-x=nick].on{background:var(--nick);color:var(--bg)}
 #demo{display:none;background:var(--acc);color:var(--acc-ink);font-size:13px;text-align:center;padding:6px 16px}
-#demo select{width:auto;padding:2px 6px;font-size:13px;background:var(--acc);color:#fff;border-color:#fff8;margin-inline-start:6px}
+#demo select{width:auto;padding:2px 6px;font-size:13px;background:var(--acc);color:var(--acc-ink);border-color:currentColor;margin-inline-start:6px}
 </style>
 <div id="demo">Demo mode: sample data stored only in this browser tab. <label style="display:inline;color:inherit">Preview as <select id="demoRole"><option value="admin">You (admin)</option><option value="chris">Chris (approver)</option><option value="nick">Nick (approver)</option><option value="viewer">MacGyver viewer</option></select></label></div>
 <header>
@@ -57,6 +70,7 @@ nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:
 
 <style>
 main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
+main.wide{max-width:none;padding-inline:24px}
 .view{display:none}.view.on{display:block}
 .head{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:16px}
 .head h2{font-size:34px}
@@ -75,7 +89,8 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
 
 <style>
 .week{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px}
-.execcol{border:1px solid var(--line);border-radius:14px;padding:18px}
+.execcol{border:1px solid color-mix(in srgb,var(--x) 25%,var(--line));background:var(--xb);border-radius:14px;padding:18px}
+.execcol .slot{border-color:color-mix(in srgb,var(--x) 18%,var(--line))}
 .execcol h3{font-size:24px;margin-bottom:2px}
 .slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
 .slot:first-of-type{border-top:0}
@@ -88,7 +103,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
 .steps span.d{background:var(--acc)}
 .queue{margin-top:28px}
 .queue h3{font-size:22px;margin-bottom:10px}
-.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-inline-start:4px solid var(--x,var(--line));border-radius:10px;margin-bottom:8px;cursor:pointer}
 .row:hover{border-color:var(--acc)}
 .row .t{font-weight:600;flex:1 1 260px}
 </style>
@@ -100,10 +115,14 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
 </section>
 
 <style>
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding-bottom:8px}
+@media(max-width:1100px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.board{grid-template-columns:minmax(0,1fr)}}
 .col{background:var(--panel);border-radius:12px;padding:10px;min-height:200px}
-.col h4{margin:4px 6px 10px;font-size:13px;display:flex;justify-content:space-between}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.col h4{margin:4px 6px 10px;font-size:13px;display:flex;justify-content:space-between;align-items:start;gap:8px}
+.col h4 .chip{white-space:normal}
+.card{background:var(--bg);border:1px solid var(--line);border-inline-start:4px solid var(--x);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.card .meta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .card:hover{border-color:var(--acc)}
 .card .t{font-weight:600;font-size:14px;margin:4px 0}
 </style>
@@ -116,7 +135,9 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
 .ftools{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
 .ftools>div{width:auto}
 .finds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
-.find{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.find{border:1px solid var(--line);border-top:4px solid var(--x);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.find .top{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.find .top>div{flex:1}
 .find.used{opacity:.6}
 .find .au{font-weight:600}
 .find .hl{font-size:13px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
@@ -197,8 +218,36 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
   <div class="pager"><span class="muted small" id="hCount"></span><button id="hPrev">Previous</button><button id="hNext">Next</button></div>
 </section>
 
-<section class="view" id="v-team">
-  <div class="head"><div><h2>Team</h2><p class="muted">Only people listed here can sign in. Approvers can approve or send back their own posts; viewers can read everything.</p></div></div>
+<style>
+.set{max-width:900px}
+.set section{border-top:1px solid var(--line);padding:22px 0}
+.set h3{font-size:22px;margin-bottom:4px}
+.set .opt{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:8px 24px;align-items:center;margin-top:16px}
+@media(max-width:600px){.set .opt{grid-template-columns:minmax(0,1fr)}}
+.set .opt>span{font-weight:600}
+.fontpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.fontpick button{text-align:start;padding:12px 14px;border-radius:10px;min-height:64px}
+.fontpick button.on{border:2px solid var(--ink)}
+.fontpick b{display:block;font-size:20px;font-weight:500}
+.fontpick small{color:var(--soft)}
+</style>
+<section class="view set" id="v-settings">
+  <div class="head"><h2>Settings</h2></div>
+  <section>
+    <h3>Appearance</h3>
+    <p class="muted small" style="margin:0">Saved in this browser, so everyone can set their own.</p>
+    <div class="opt"><span>Theme</span><div class="seg" id="sTheme"><button type="button" data-v="system">Match my computer</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+    <div class="opt"><span>Font</span><div class="fontpick" id="sFont"><button type="button" data-v="barlow" style="font-family:Barlow,system-ui,sans-serif"><b>Barlow</b><small>Clean and compact</small></button><button type="button" data-v="openmono" style="font-family:OpenMono,ui-monospace,monospace"><b>OpenMono</b><small>Monospaced, typewriter feel</small></button></div></div>
+    <div class="opt"><span>Text size</span><div class="seg" id="sSize"><button type="button" data-v="90">Small</button><button type="button" data-v="100">Default</button><button type="button" data-v="112">Large</button><button type="button" data-v="125">Extra large</button></div></div>
+  </section>
+  <section>
+    <h3>Reposts</h3>
+    <p class="muted small" style="margin:0">The engagement filters the Reposts list starts with.</p>
+    <div class="opt"><span>Minimum reactions</span><input id="sMinR" type="number" min="0" step="10" style="max-width:140px"></div>
+    <div class="opt"><span>Minimum comments</span><input id="sMinC" type="number" min="0" style="max-width:140px"></div>
+  </section>
+  <section id="teamSec">
+  <h3>Team</h3><p class="muted small" style="margin:0 0 12px">Only people listed here can sign in. Approvers can approve or send back their own posts; viewers can read everything.</p>
   <table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Approves for</th><th></th></tr></thead><tbody id="tBody"></tbody></table>
   <form id="tForm" class="ftools" style="margin-top:16px">
     <div><label for="tName">Name</label><input id="tName" required></div>
@@ -207,6 +256,11 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
     <div><label for="tExec">Approves for</label><select id="tExec"><option value="">—</option><option value="chris">Chris</option><option value="nick">Nick</option></select></div>
     <button class="pri">Add person</button>
   </form>
+  </section>
+  <section>
+    <h3>Account</h3>
+    <div class="opt"><span id="sWho"></span><div><button type="button" id="signOut2">Sign out</button></div></div>
+  </section>
 </section>
 </main>
 
@@ -214,7 +268,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 #drawer{position:fixed;inset:0;display:none;z-index:20}
 #drawer.on{display:block}
 #drawer .shade{position:absolute;inset:0;background:#0007}
-#drawer .pane{position:absolute;inset-block:0;inset-inline-end:0;width:min(780px,100%);background:var(--bg);overflow-y:auto;padding:20px 22px 60px;box-shadow:-8px 0 30px #0003}
+#drawer .pane{position:absolute;inset-block:0;inset-inline-end:0;width:min(780px,100%);background:var(--bg);overflow-y:auto;padding:20px 22px 60px;box-shadow:-8px 0 30px #0003;border-top:6px solid var(--x,var(--line))}
 .ptop{display:flex;gap:10px;align-items:start;justify-content:space-between}
 .ptop h2{font-size:30px}
 .doc{font-size:13px;color:var(--soft);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -240,7 +294,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 #modal textarea{min-height:140px;font-size:14px}
 </style>
 <div id="drawer"><div class="shade" data-close></div><div class="pane" role="dialog" aria-modal="true" aria-labelledby="pTitle">
-  <div class="ptop"><div><h2 id="pTitle"></h2><div class="doc"><span id="pDoc"></span><button id="pCopyTitle" type="button">Copy title</button><a id="pDocLink" target="_blank" rel="noopener" hidden>Open Google Doc</a><span id="pDocWait" hidden>Google Doc on its way (about 5 min)</span><span class="saved" id="pSaved"></span></div></div><button class="ghost" data-close aria-label="Close">Close</button></div>
+  <div class="ptop"><div><div id="pWho" style="margin-bottom:8px"></div><h2 id="pTitle"></h2><div class="doc"><span id="pDoc"></span><button id="pCopyTitle" type="button">Copy title</button><a id="pDocLink" target="_blank" rel="noopener" hidden>Open Google Doc</a><span id="pDocWait" hidden>Google Doc on its way (about 5 min)</span><span class="saved" id="pSaved"></span></div></div><button class="ghost" data-close aria-label="Close">Close</button></div>
   <div class="stepper" id="pSteps"></div>
   <div id="pReview"></div>
   <div class="grid">
@@ -366,14 +420,14 @@ const canApprove=p=>me.role==='admin'||(me.role==='approver'&&me.exec===p.exec);
 
 /* ---------------- state + routing ---------------- */
 let execF='all', cur=null;
-const VIEWS=[['week','This week'],['new','New post'],['pipeline','Pipeline'],['history','All posts'],['team','Team']];
+const VIEWS=[['week','This week'],['new','New post'],['pipeline','Pipeline'],['history','All posts'],['settings','Settings']];
 let sub='reposts';
 function setSub(x){sub=x;$$('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.sub===x));$('#sub-original').hidden=x!=='original';$('#sub-reposts').hidden=x!=='reposts';if(x==='original')composerDefaults()}
 const visible=()=>S.posts.filter(p=>execF==='all'||p.exec===execF);
 function nav(){
   const newFinds=S.finds.filter(f=>f.state==='new'&&(execF==='all'||f.exec===execF)&&passMin(f)).length;
   const myQ=S.posts.filter(p=>p.status==='in_review'&&me.role==='approver'&&p.exec===me.exec).length;
-  $('#nav').innerHTML=VIEWS.filter(([k])=>k!=='team'||me.role==='admin').map(([k,l])=>`<a href="#${k==='new'?sub:k}" data-v="${k}">${esc(l)}${k==='new'&&newFinds&&canWrite()?` <b>${newFinds}</b>`:''}${k==='week'&&myQ?` <b>${myQ}</b>`:''}</a>`).join('');
+  $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k==='new'?sub:k}" data-v="${k}">${esc(l)}${k==='new'&&newFinds&&canWrite()?` <b>${newFinds}</b>`:''}${k==='week'&&myQ?` <b>${myQ}</b>`:''}</a>`).join('');
   const v=$('.view.on');if(v)$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v.id.slice(2)));
   const rc=$('#repCount');rc.hidden=!newFinds;rc.textContent=newFinds;
 }
@@ -382,9 +436,10 @@ function route(){
   if(h.startsWith('post-')){if(!$('.view.on'))show('week');if(cur&&String(cur.id)===h.slice(5))return;const p=S.posts.find(x=>String(x.id)===h.slice(5));if(p)openPost(p,true);return}
   closeDrawer(true);
   if(['new','original','reposts','finds'].includes(h)){if(h==='original'&&!canWrite())h='reposts';show('new');setSub(h==='original'?'original':h==='new'?sub:'reposts');return}
-  show(VIEWS.some(([k])=>k===h)&&(h!=='team'||me.role==='admin')?h:'week');
+  if(h==='team')h='settings';
+  show(VIEWS.some(([k])=>k===h)?h:'week');
 }
-function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+function show(v){$('#app').classList.toggle('wide',v==='pipeline');$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
 $('#execSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;execF=b.dataset.x;$$('#execSeg button').forEach(x=>x.classList.toggle('on',x===b));renderAll()});
 
@@ -403,20 +458,21 @@ function renderWeek(){
     const slot=k=>{const p=ps.find(q=>q.kind===k);const kl=k==='original'?'Original':'Response';
       if(!p)return `<div class="slot"><span class="kind">${kl}</span><span class="muted">Nothing planned yet</span>${canWrite()?`<button data-add="${x}:${k}">Add</button>`:'<span></span>'}</div>`;
       return `<div class="slot"><span class="kind">${kl}</span><span class="t" data-open="${esc(p.id)}">${esc(postTitle(p))}</span>${chip(p.status)}<span class="meta">${esc(fmt(p.planned_date))}${p.week?' · Week '+esc(p.week):''}${p.status==='changes_requested'?' · '+esc(FIRST[x])+' asked for changes':''}</span><div style="grid-column:1/4">${stepsBar(p.status)}</div></div>`};
-    return `<div class="execcol"><h3>${esc(EXEC[x])}</h3><p class="muted small" style="margin:0 0 6px">${x==='chris'?'Security leaders and buyers':'Learners, practitioners and career-changers'}</p>${slot('original')}${slot('response')}</div>`}).join('');
+    return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small" style="margin:0 0 6px">${x==='chris'?'Security leaders and buyers':'Learners, practitioners and career-changers'}</p>${slot('original')}${slot('response')}</div>`}).join('');
   const mine=S.posts.filter(p=>p.status==='in_review'&&(me.role==='approver'?p.exec===me.exec:me.role!=='viewer')&&(execF==='all'||p.exec===execF));
   $('#approvalQ').innerHTML=mine.length?`<div class="queue" style="margin:0 0 24px"><h3>${me.role==='approver'?'Waiting for your approval':'Out for approval'}</h3>${mine.map(rowHtml).join('')}</div>`:'';
   const attn=visible().filter(p=>['changes_requested','approved','drafting','idea'].includes(p.status)&&!inWeek(p,m)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
   $('#attnQ').innerHTML=attn.length?`<h3>Coming up and in progress</h3>${attn.slice(0,12).map(rowHtml).join('')}`:'';
 }
-const rowHtml=p=>`<div class="row" data-open="${esc(p.id)}"><span class="chip">${esc(FIRST[p.exec])}</span><span class="t">${esc(headTitle(p))}</span><span class="muted small">${esc(fmt(p.planned_date))}</span>${chip(p.status)}</div>`;
+const xchip=(x,pre='')=>`<span class="xchip x-${esc(x)}">${esc(pre+FIRST[x])}</span>`;
+const rowHtml=p=>`<div class="row x-${esc(p.exec)}" data-open="${esc(p.id)}">${xchip(p.exec)}<span class="t">${esc(headTitle(p))}</span><span class="muted small">${esc(fmt(p.planned_date))}</span>${chip(p.status)}</div>`;
 
 /* ---------------- pipeline ---------------- */
 function renderBoard(){
   const cols=['idea','drafting','changes_requested','in_review','approved','scheduled'];
   $$('[data-new]').forEach(b=>b.hidden=!canWrite());
   $('#board').innerHTML=cols.map(s=>{const ps=visible().filter(p=>p.status===s).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
-    return `<div class="col"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card" data-open="${esc(p.id)}"><span class="muted small">${esc(FIRST[p.exec])} · ${p.kind==='response'?'Response':'Original'} · ${esc(fmt(p.planned_date))}</span><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
+    return `<div class="col"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card x-${esc(p.exec)}" data-open="${esc(p.id)}"><div class="meta">${xchip(p.exec)}<span class="muted small">${p.kind==='response'?'Response':'Original'} · ${esc(fmt(p.planned_date))}</span></div><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
 }
 
 /* ---------------- finds ---------------- */
@@ -429,12 +485,12 @@ function renderFinds(){
   fs.sort((a,b)=>key(a)-key(b));
   const used=new Set(S.posts.map(p=>p.source_author).filter(Boolean).map(a=>a.toLowerCase()));
   $('#findList').innerHTML=fs.map(f=>{const u=safeUrl(f.url);const dup=used.has((f.author_name||'').toLowerCase());
-    return `<article class="find ${f.state==='used'?'used':''}">
-    <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><div class="au">${esc(f.author_name||'Unknown author')}</div><div class="hl">${esc(f.author_headline||'')}</div></div><span class="chip">For ${esc(FIRST[f.exec])}</span></div>
+    return `<article class="find x-${esc(f.exec)} ${f.state==='used'?'used':''}">
+    <div class="top"><div><div class="au">${esc(f.author_name||'Unknown author')}</div><div class="hl">${esc(f.author_headline||'')}</div></div>${xchip(f.exec,'For ')}</div>
     <div class="nums"><span><b>${esc(f.reactions)}</b> reactions</span><span><b>${esc(f.comments)}</b> comments</span>${f.reposts?`<span><b>${esc(f.reposts)}</b> reposts</span>`:''}<span>${esc(ago(f.posted_at))}</span></div>
     <div class="tx" data-more>${esc(f.text||'')}</div>
     <div class="tags">${(f.topics||[]).slice(0,4).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}${dup?'<span class="chip s-in_review">Responded to this author before</span>':''}</div>
-    <div class="act">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Open on LinkedIn</a>`:''}${canWrite()&&f.state!=='used'?`<button class="pri" data-use="${esc(f.id)}:chris">Use for Chris</button><button class="pri" data-use="${esc(f.id)}:nick">Use for Nick</button>`:''}${canWrite()&&f.state==='new'?`<button data-fs="${esc(f.id)}:saved">Save</button><button class="ghost" data-fs="${esc(f.id)}:dismissed">Dismiss</button>`:''}${canWrite()&&(f.state==='saved'||f.state==='dismissed')?`<button class="ghost" data-fs="${esc(f.id)}:new">Move back to new</button>`:''}${f.post_id?`<button data-open="${esc(f.post_id)}">Open draft</button>`:''}</div></article>`}).join('')||`<div class="empty">${S.finds.length?'No posts match these filters.':'Nothing new yet. The finder runs Monday and Wednesday mornings.'}</div>`;
+    <div class="act">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Open on LinkedIn</a>`:''}${canWrite()&&f.state!=='used'?`<button class="use x-chris" data-use="${esc(f.id)}:chris">Use for Chris</button><button class="use x-nick" data-use="${esc(f.id)}:nick">Use for Nick</button>`:''}${canWrite()&&f.state==='new'?`<button data-fs="${esc(f.id)}:saved">Save</button><button class="ghost" data-fs="${esc(f.id)}:dismissed">Dismiss</button>`:''}${canWrite()&&(f.state==='saved'||f.state==='dismissed')?`<button class="ghost" data-fs="${esc(f.id)}:new">Move back to new</button>`:''}${f.post_id?`<button data-open="${esc(f.post_id)}">Open draft</button>`:''}</div></article>`}).join('')||`<div class="empty">${S.finds.length?'No posts match these filters.':'Nothing new yet. The finder runs Monday and Wednesday mornings.'}</div>`;
 }
 ['fState','fMin','fMinC','fSort','fQ'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderFinds();nav()}));
 
@@ -444,7 +500,7 @@ $('#hStatus').innerHTML+=STATUSES.map(([k,l])=>`<option value="${k}">${esc(l)}</
 function histRows(){const q=$('#hQ').value.trim().toLowerCase(),s=$('#hStatus').value,k=$('#hKind').value;
   return visible().filter(p=>(!s||p.status===s)&&(!k||p.kind===k)&&(!q||`${headTitle(p)} ${p.topic} ${p.source_author||''} ${p.draft}`.toLowerCase().includes(q))).sort((a,b)=>(b.planned_date||'').localeCompare(a.planned_date||''))}
 function renderHistory(){const rs=histRows();const n=Math.max(1,Math.ceil(rs.length/HP));hPage=Math.min(hPage,n-1);
-  $('#hBody').innerHTML=rs.slice(hPage*HP,hPage*HP+HP).map(p=>`<tr data-open="${esc(p.id)}"><td>${esc(p.week??'')}</td><td>${esc(fmt(p.planned_date))}</td><td>${esc(FIRST[p.exec])}</td><td>${esc(postTitle(p))}</td><td>${chip(p.status)}</td><td>${esc(fmt(p.posted_date))}</td></tr>`).join('');
+  $('#hBody').innerHTML=rs.slice(hPage*HP,hPage*HP+HP).map(p=>`<tr data-open="${esc(p.id)}"><td>${esc(p.week??'')}</td><td>${esc(fmt(p.planned_date))}</td><td>${xchip(p.exec)}</td><td>${esc(postTitle(p))}</td><td>${chip(p.status)}</td><td>${esc(fmt(p.posted_date))}</td></tr>`).join('');
   $('#hCount').textContent=`${rs.length} posts · page ${hPage+1} of ${n}`;$('#hPrev').disabled=hPage===0;$('#hNext').disabled=hPage>=n-1}
 ['hQ','hStatus','hKind'].forEach(i=>$('#'+i).addEventListener('input',()=>{hPage=0;renderHistory()}));
 $('#hPrev').onclick=()=>{hPage--;renderHistory()};$('#hNext').onclick=()=>{hPage++;renderHistory()};
@@ -483,6 +539,24 @@ $('#planBtn').onclick=async()=>{const m=postingWeek();m.setDate(m.getDate()+7);l
 async function useFind(id,x){const f=S.finds.find(q=>q.id===id);if(!f)throw Error('That post is no longer in the list. Reload the page and try again.');
   const p=await createPost(x,'response',{source_url:f.url,source_author:f.author_name,source_text:f.text,topic:'Response to '+(f.author_name||''),status:'drafting',find_id:f.id});
   if(p){try{await api.updateFind(id,{state:'used',post_id:p.id})}catch(e){}renderFinds()}}
+
+/* ---------------- settings / preferences ---------------- */
+const PREF_KEY='desk-prefs';
+let prefs={theme:'system',font:'barlow',size:100,minR:50,minC:2};
+try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREF_KEY)||'{}'))}catch(e){}
+function applyPrefs(){const R=document.documentElement;
+  if(prefs.theme==='system')delete R.dataset.theme;else R.dataset.theme=prefs.theme;
+  R.dataset.font=prefs.font;R.style.zoom=prefs.size===100?'':prefs.size/100;
+  const mark=(id,v)=>$$('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(v)));
+  mark('sTheme',prefs.theme);mark('sFont',prefs.font);mark('sSize',prefs.size);
+  $('#sMinR').value=prefs.minR;$('#sMinC').value=prefs.minC}
+function setPref(k,v){prefs[k]=v;try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs))}catch(e){}applyPrefs()}
+$('#sTheme').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPref('theme',b.dataset.v)});
+$('#sFont').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPref('font',b.dataset.v)});
+$('#sSize').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setPref('size',+b.dataset.v)});
+$('#sMinR').addEventListener('change',e=>{setPref('minR',Math.max(0,+e.target.value||0));$('#fMin').value=prefs.minR;renderFinds();nav()});
+$('#sMinC').addEventListener('change',e=>{setPref('minC',Math.max(0,+e.target.value||0));$('#fMinC').value=prefs.minC;renderFinds();nav()});
+applyPrefs();$('#fMin').value=prefs.minR;$('#fMinC').value=prefs.minC;
 
 /* ---------------- emoji ---------------- */
 const EMO=['👇','👉','✅','💡','🚀','🔐','🛡️','🤖','🎯','📌','1️⃣','2️⃣','3️⃣'];
@@ -542,6 +616,7 @@ function openPost(p,fromRoute){if(cur&&cur.id!==p.id)flush();cur=p;dirty={};$('#
 function closeDrawer(silent){if(!$('#drawer').classList.contains('on'))return;flush();$('#drawer').classList.remove('on');document.body.style.overflow='';cur=null;if(!silent&&location.hash.startsWith('#post-'))history.replaceState(null,'',location.pathname+location.search+'#'+($('.view.on')?.id.slice(2)||'week'))}
 const F={pExec:'exec',pKind:'kind',pDate:'planned_date',pWeek:'week',pTopic:'topic',pUrl:'source_url',pAuthor:'source_author',pSrcText:'source_text',pDraft:'draft',pPosted:'posted_date',pLive:'live_url'};
 function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;const w=canWrite();
+  $('#drawer .pane').className='pane x-'+p.exec;$('#pWho').innerHTML=xchip(p.exec,p.kind==='response'?'Repost for ':'Original for ');
   $('#pTitle').textContent=headTitle(p);$('#pDoc').textContent=docTitle(p);
   if(full)for(const [id,k] of Object.entries(F)){const el=$('#'+id);if(document.activeElement!==el)el.value=p[k]??'';el.disabled=!w}
   $('#pSrc').style.display=p.kind==='response'?'':'none';
@@ -608,14 +683,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal').classList.contains('on'))$('#modal').classList.remove('on');else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
 
 /* ---------------- start ---------------- */
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const em=$('#email').value.trim();$('#loginMsg').textContent='Sending…';
   const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.href.split('#')[0],shouldCreateUser:true}});
   $('#loginMsg').textContent=error?error.message:'Check your inbox for a sign-in link from Supabase. You can close this tab.'});
-$('#signOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$('#signOut').onclick=$('#signOut2').onclick=async()=>{await sb.auth.signOut();location.reload()};
 $('#demoRole').addEventListener('change',e=>{api.setRole(e.target.value);closeDrawer();renderAll();route()});
 
 (async()=>{
@@ -624,7 +699,7 @@ $('#demoRole').addEventListener('change',e=>{api.setRole(e.target.value);closeDr
   let ok;try{ok=await api.init()}catch(e){ok=false;console.error(e)}
   if(!DEMO){sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN'&&$('#login').hidden===false)location.reload()})}
   if(ok===true){if(me.role==='approver'&&me.exec){execF=me.exec;$$('#execSeg button').forEach(x=>x.classList.toggle('on',x.dataset.x===execF))}$('#app').hidden=false;if(!DEMO)$('#signOut').hidden=false;renderAll();route();api.live()}
-  else{$('#login').hidden=false;$('#execSeg').hidden=true;if(ok==='notmember'){$('#signOut').hidden=false;$('#loginMsg').textContent="You're signed in, but this email isn't on the team list yet. Ask the admin to add you on the Team page."}}
+  else{$('#login').hidden=false;$('#execSeg').hidden=true;if(ok==='notmember'){$('#signOut').hidden=false;$('#loginMsg').textContent="You're signed in, but this email isn't on the team list yet. Ask the admin to add you under Settings > Team."}}
 })();
 }
 </script>
