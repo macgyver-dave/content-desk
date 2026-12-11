@@ -108,6 +108,10 @@ main.wide #v-pipeline>.head{max-width:1208px;margin-inline:auto}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-inline-start:4px solid var(--x,var(--line));border-radius:10px;margin-bottom:8px;cursor:pointer}
 .row:hover{border-color:var(--acc)}
 .row .t{font-weight:600;flex:1 1 260px}
+.overdue h3{color:var(--st-changes_requested)}
+.row.od{background:color-mix(in srgb,var(--st-changes_requested) 6%,var(--bg))}
+.row .late{color:var(--st-changes_requested);font-weight:600}
+button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px;font-weight:600;background:var(--x);border-color:var(--x);color:var(--bg)}
 </style>
 <section class="view" id="v-week">
   <div class="head"><div><h2 id="weekTitle">This week</h2><p class="muted" id="weekSub"></p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="planBtn">Plan next week</button><button class="pri" id="newBtn">New post</button></div></div>
@@ -330,7 +334,7 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
 #modal{position:fixed;inset:0;display:none;place-items:center;background:#0007;z-index:25;padding:16px}
 #modal.on{display:grid}
 #modal .box{background:var(--bg);border-radius:14px;padding:20px;width:min(560px,100%);display:grid;gap:12px}
-#modal textarea{min-height:140px;font-size:14px}
+#modal textarea{min-height:280px;font-size:14px;line-height:1.5}
 </style>
 <div id="drawer"><div class="shade" data-close></div><div class="pane" role="dialog" aria-modal="true" aria-labelledby="pTitle">
   <div class="ptop"><div><div id="pWho" style="margin-bottom:8px"></div><h2 id="pTitle"></h2><div class="doc"><span id="pDoc"></span><button id="pCopyTitle" type="button">Copy title</button><a id="pDocLink" target="_blank" rel="noopener" hidden>Open Google Doc</a><span id="pDocWait" hidden>Google Doc on its way (about 5 min)</span><span class="saved" id="pSaved"></span></div></div><button class="ghost" data-close aria-label="Close">Close</button></div>
@@ -405,7 +409,7 @@ const api=DEMO?{
   setRole(r){const m={admin:S.members[0],chris:S.members[1],nick:S.members[2],viewer:S.members[3]}[r];me={...m}},
   async savePost(p){const i=S.posts.findIndex(x=>x.id===p.id);if(i<0){p.id='p'+Date.now();S.posts.push(p)}else S.posts[i]={...S.posts[i],...p};return S.posts.find(x=>x.id===p.id)},
   async deletePost(id){S.posts=S.posts.filter(p=>p.id!==id)},
-  async review(id,dec,note){const p=S.posts.find(x=>x.id===id);if(!(me.role==='admin'||(me.role==='approver'&&me.exec===p.exec)))throw Error('Only '+FIRST[p.exec]+' can approve this post');p.status=dec==='approve'?'approved':'changes_requested';p.approved_by=dec==='approve'?me.email:null;await this.addNote(id,dec==='approve'?'approved':'changes',note)},
+  async review(id,dec,note){const p=S.posts.find(x=>x.id===id);if(!(me.role==='approver'&&me.exec===p.exec))throw Error('Only '+FIRST[p.exec]+' can approve this post');p.status=dec==='approve'?'approved':'changes_requested';p.approved_by=dec==='approve'?me.email:null;await this.addNote(id,dec==='approve'?'approved':'changes',note)},
   async notes(id){return S.notes[id]||[]},
   async addNote(id,kind,body){(S.notes[id]=S.notes[id]||[]).push({author:me.email,kind,body,created_at:new Date().toISOString()})},
   async updateFind(id,patch){Object.assign(S.finds.find(f=>f.id===id),patch)},
@@ -455,7 +459,12 @@ const api=DEMO?{
     sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).subscribe()}
 };
 const canWrite=()=>me.role==='admin'||me.role==='writer';
-const canApprove=p=>me.role==='admin'||(me.role==='approver'&&me.exec===p.exec);
+const canApprove=p=>me.role==='approver'&&me.exec===p.exec;
+const OVERDUE_MS=2*864e5;
+const waitingSince=p=>{const t=[p.review_requested_at,p.last_reminded_at].filter(Boolean).map(x=>+new Date(x));return t.length?Math.max(...t):null};
+const isOverdue=p=>p.status==='in_review'&&waitingSince(p)!==null&&Date.now()-waitingSince(p)>OVERDUE_MS;
+const daysAgo=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<1?'today':d===1?'1 day ago':d+' days ago'};
+const approverOf=x=>S.members.find(m=>m.role==='approver'&&m.exec===x);
 
 /* ---------------- state + routing ---------------- */
 let execF='all', cur=null;
@@ -499,13 +508,18 @@ function renderWeek(){
       if(!p)return `<div class="slot"><span class="kind">${kl}</span><span class="muted">Nothing planned yet</span>${canWrite()?`<button data-add="${x}:${k}">Add</button>`:'<span></span>'}</div>`;
       return `<div class="slot"><span class="kind">${kl}</span><span class="t" data-open="${esc(p.id)}">${esc(postTitle(p))}</span>${chip(p.status)}<span class="meta">${esc(fmt(p.planned_date))}${p.week?' · Week '+esc(p.week):''}${p.status==='changes_requested'?' · '+esc(FIRST[x])+' asked for changes':''}</span><div style="grid-column:1/4">${stepsBar(p.status)}</div></div>`};
     return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small" style="margin:0 0 6px">${x==='chris'?'Security leaders and buyers':'Learners, practitioners and career-changers'}</p>${slot('original')}${slot('response')}</div>`}).join('');
-  const mine=S.posts.filter(p=>p.status==='in_review'&&(me.role==='approver'?p.exec===me.exec:me.role!=='viewer')&&(execF==='all'||p.exec===execF));
-  $('#approvalQ').innerHTML=mine.length?`<div class="queue" style="margin:0 0 24px"><h3>${me.role==='approver'?'Waiting for your approval':'Out for approval'}</h3>${mine.map(rowHtml).join('')}</div>`:'';
+  const inRev=S.posts.filter(p=>p.status==='in_review'&&(execF==='all'||p.exec===execF)).sort((a,b)=>(waitingSince(a)||0)-(waitingSince(b)||0));
+  let q='';
+  if(me.role==='approver'){const mine=inRev.filter(p=>p.exec===me.exec);if(mine.length)q=`<div class="queue" style="margin:0 0 24px"><h3>Waiting for your approval</h3>${mine.map(rowHtml).join('')}</div>`}
+  else{const od=inRev.filter(isOverdue),rest=inRev.filter(p=>!isOverdue(p));
+    if(od.length)q+=`<div class="queue overdue" style="margin:0 0 24px"><h3>Overdue for approval</h3><p class="muted small" style="margin:-4px 0 10px">Waiting more than 2 days. Send a reminder and the clock starts over.</p>${od.map(p=>rowHtml(p,true)).join('')}</div>`;
+    if(rest.length)q+=`<div class="queue" style="margin:0 0 24px"><h3>Out for approval</h3>${rest.map(p=>rowHtml(p)).join('')}</div>`}
+  $('#approvalQ').innerHTML=q;
   const attn=visible().filter(p=>['changes_requested','approved','drafting','idea'].includes(p.status)&&!inWeek(p,m)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
   $('#attnQ').innerHTML=attn.length?`<h3>Coming up and in progress</h3>${attn.slice(0,12).map(rowHtml).join('')}`:'';
 }
 const xchip=(x,pre='')=>`<span class="xchip x-${esc(x)}">${esc(pre+FIRST[x])}</span>`;
-const rowHtml=p=>`<div class="row x-${esc(p.exec)}" data-open="${esc(p.id)}">${xchip(p.exec)}<span class="t">${esc(headTitle(p))}</span><span class="muted small">${esc(fmt(p.planned_date))}</span>${chip(p.status)}</div>`;
+const rowHtml=(p,od)=>{const w=waitingSince(p);return `<div class="row x-${esc(p.exec)}${od?' od':''}" data-open="${esc(p.id)}">${xchip(p.exec)}<span class="t">${esc(headTitle(p))}</span>${p.status==='in_review'&&w?`<span class="small ${od?'late':'muted'}">${p.last_reminded_at?'Reminded':'Sent'} ${esc(daysAgo(w))}</span>`:''}<span class="muted small">${esc(fmt(p.planned_date))}</span>${chip(p.status)}${od&&canWrite()?`<button class="remind" data-remind="${esc(p.id)}">Remind ${esc(FIRST[p.exec])}</button>`:''}</div>`};
 
 /* ---------------- pipeline ---------------- */
 function renderBoard(){
@@ -735,12 +749,13 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
   if(p._pending){imgShown='~pending';$('#pImg').innerHTML='<span class="muted small">You can add an image once you start writing.</span>'}
   else if(full||(p.image_path||null)!==(imgShown||null))drawImg($('#pImg'),p.image_path,w,{pick:f=>setPostImage(p,f),remove:()=>setPostImage(p,null)});
   $('#pLegacy').innerHTML=p.legacy_doc&&p.legacy_doc!=='Link'?`Older draft: <a href="https://drive.google.com/drive/search?q=${encodeURIComponent('"'+p.legacy_doc+'"')}" target="_blank" rel="noopener">${esc(p.legacy_doc)}</a> in Google Drive`:'';
-  $('#pSteps').innerHTML=STATUSES.map(([k,l])=>`<button type="button" style="--c:var(--st-${k})" class="${p.status===k?'on':''}" data-st="${k}" ${w?'':'disabled'} aria-pressed="${p.status===k}">${esc(l)}</button>`).join('');
-  $('#pReview').innerHTML=p.status==='in_review'&&canApprove(p)?`<div class="review"><strong>${me.role==='approver'?'Ready for your approval':'Waiting on '+esc(FIRST[p.exec])}</strong><p class="small muted" style="margin:4px 0 10px">Read the draft below${p.kind==='response'?' and the post it responds to':''}, then approve it or send it back with a note.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-rev="approve">Approve</button><button data-rev="changes">Request changes</button></div></div>`:
+  $('#pSteps').innerHTML=STATUSES.map(([k,l])=>{const lock=!w||(k==='approved'&&p.status!=='approved'&&!canApprove(p));return `<button type="button" style="--c:var(--st-${k})" class="${p.status===k?'on':''}" data-st="${k}" ${lock?'disabled':''} aria-pressed="${p.status===k}"${k==='approved'&&lock&&w?` title="Only ${esc(FIRST[p.exec])} can approve"`:''}>${esc(l)}</button>`}).join('');
+  const ws=waitingSince(p);
+  $('#pReview').innerHTML=p.status==='in_review'&&!canApprove(p)&&ws?`<p class="small ${isOverdue(p)?'late':'muted'}" style="margin:0 0 8px;${isOverdue(p)?'color:var(--st-changes_requested);font-weight:600':''}">Waiting on ${esc(FIRST[p.exec])}: ${p.last_reminded_at?'reminded':'sent'} ${esc(daysAgo(ws))}${isOverdue(p)?' (overdue)':''}</p>`:p.status==='in_review'&&canApprove(p)?`<div class="review"><strong>${me.role==='approver'?'Ready for your approval':'Waiting on '+esc(FIRST[p.exec])}</strong><p class="small muted" style="margin:4px 0 10px">Read the draft below${p.kind==='response'?' and the post it responds to':''}, then approve it or send it back with a note.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-rev="approve">Approve</button><button data-rev="changes">Request changes</button></div></div>`:
     p.status==='approved'&&p.approved_by?`<p class="small" style="color:var(--ok)">Approved${p.approved_at?' '+esc(new Date(p.approved_at).toLocaleDateString()):''} by ${esc((S.members.find(m=>m.email===p.approved_by)||{}).name||p.approved_by)}</p>`:'';
   const a=[];
   if(w&&!p._pending&&['idea','drafting','changes_requested'].includes(p.status))a.push('<button class="pri" data-act="send">Send for approval</button>');
-  if(w&&p.status==='in_review')a.push('<button data-act="send">Copy approval request again</button>');
+  if(w&&p.status==='in_review'){a.push(`<button class="pri" data-act="remind">Remind ${esc(FIRST[p.exec])}</button>`);a.push('<button data-act="send">Copy approval request again</button>')}
   if(w&&p.status==='approved')a.push('<button class="pri" data-act="scheduled">Mark scheduled</button>');
   if(w&&['approved','scheduled'].includes(p.status))a.push('<button data-act="live">Mark live</button>');
   a.push('<button data-act="copy">Copy post text</button>');
@@ -750,7 +765,7 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
   if(p._pending)$('#pReview').innerHTML='<div class="pending"><strong>Not saved yet.</strong> Read the original below. If you start writing your response, it\'s saved as a new post. Close this window to back out; nothing is created.</div>';
 }
 async function loadNotes(){if(!cur)return;if(cur._pending){$('#pNotes').innerHTML='<p class="muted small">Notes start once the post is saved.</p>';return}const id=cur.id;const ns=await api.notes(id);if(!cur||cur.id!==id)return;
-  const K={approved:'Approved',changes:'Asked for changes',sent:'Sent for approval',note:''};
+  const K={approved:'Approved',changes:'Asked for changes',sent:'Sent for approval',reminded:'Sent a reminder',note:''};
   $('#pNotes').innerHTML=ns.map(n=>`<div class="note"><div class="by">${esc((S.members.find(m=>m.email===n.author)||{}).name||n.author)} · ${esc(new Date(n.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}${K[n.kind]?' · <strong>'+esc(K[n.kind])+'</strong>':''}</div>${n.body?`<div style="white-space:pre-line">${esc(n.body)}</div>`:''}</div>`).join('')||'<p class="muted small">No notes yet.</p>'}
 function edit(k,v){if(k==='week')v=v===''?null:+v;if(['planned_date','posted_date','source_url','live_url','source_author','source_text'].includes(k)&&v==='')v=null;
   cur[k]=v;dirty[k]=v;
@@ -781,10 +796,22 @@ $('#noteForm').addEventListener('submit',async e=>{e.preventDefault();const b=$(
 function openModal(title,sub,text,btns){$('#mTitle').textContent=title;$('#mSub').textContent=sub;$('#mText').value=text;$('#mText').style.display=text===null?'none':'';
   $('#mBtns').innerHTML=btns.map((b,i)=>`<button class="${b.pri?'pri':''}" data-mb="${i}">${esc(b.label)}</button>`).join('')+'<button data-mb="x">Close</button>';
   $('#mBtns').onclick=async e=>{const i=e.target.dataset.mb;if(i===undefined)return;if(i!=='x')await btns[+i].fn($('#mText').value);$('#modal').classList.remove('on')};
-  $('#modal').classList.add('on');setTimeout(()=>(text!==null?$('#mText'):$('#mBtns button')).focus(),30)}
-function approvalMsg(p){return `Hi ${FIRST[p.exec]}, your ${p.kind==='response'?'response post':'post'} for ${fmt(p.planned_date)} is ready for approval:\n\n${docTitle(p)}\n${postTitle(p)}\n\nRead and approve it here: ${appLink(p.id)}${p.kind==='response'&&p.source_url?`\nOriginal post: ${p.source_url}`:''}`}
+  $('#modal').classList.add('on');setTimeout(()=>{const t=$('#mText');(text!==null?t:$('#mBtns button')).focus({preventScroll:true});t.setSelectionRange(0,0);t.scrollTop=0},30)}
+const kindWord=p=>p.kind==='response'?'response post':'LinkedIn post';
+function approvalMsg(p){return {subject:`Approval needed: ${postTitle(p)} (${fmt(p.planned_date)})`,
+  body:`Hi ${FIRST[p.exec]},\n\nYour ${kindWord(p)} for ${fmt(p.planned_date)} is ready for your approval:\n\n${headTitle(p)}\n\nRead it and approve it (or send it back with a note) here:\n${appLink(p.id)}${p.kind==='response'&&p.source_url?`\n\nThe post it responds to:\n${p.source_url}`:''}\n\nThanks!`}}
+function reminderMsg(p){const w=waitingSince(p);return {subject:`Reminder: ${postTitle(p)} is waiting for your approval`,
+  body:`Hi ${FIRST[p.exec]},\n\nJust a quick reminder: your ${kindWord(p)} for ${fmt(p.planned_date)} is still waiting for your approval${w?` (sent ${daysAgo(w)})`:''}.\n\n${headTitle(p)}\n\nIt only takes a minute to read and approve here:\n${appLink(p.id)}\n\nThanks!`}}
+function sendModal(p,title,sub,m){const to=approverOf(p.exec);
+  openModal(title,sub+(to?` It goes to ${to.email}.`:''),m.body,[
+    {label:'Open in email',pri:true,fn:async t=>{const a=document.createElement('a');a.href=`mailto:${encodeURIComponent(to?to.email:'')}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(t)}`;a.click()}},
+    {label:'Copy message',fn:async t=>{try{await navigator.clipboard.writeText(t);toast('Copied')}catch(err){toast('Select the text and copy it')}}}])}
+async function remind(p){cur&&cur.id===p.id&&await flush();const now=new Date().toISOString();await api.savePost({id:p.id,last_reminded_at:now});await api.addNote(p.id,'reminded','');
+  const fresh=S.posts.find(x=>x.id===p.id)||p;fresh.last_reminded_at=now;renderAll();if(cur&&cur.id===p.id){refreshDrawer(false);loadNotes()}
+  sendModal(fresh,`Remind ${FIRST[p.exec]}`,'Reminder logged, and the 2-day clock starts over.',reminderMsg(fresh))}
 
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-add],[data-use],[data-fs],[data-st],[data-rev],[data-act],[data-close],[data-delm],[data-more]');if(!t)return;
+document.addEventListener('click',async e=>{const r=e.target.closest('[data-remind]');if(r){e.stopPropagation();const p=S.posts.find(x=>String(x.id)===r.dataset.remind);if(p)try{await remind(p)}catch(err){toast(err.message)}return}
+  const t=e.target.closest('[data-open],[data-add],[data-use],[data-fs],[data-st],[data-rev],[data-act],[data-close],[data-delm],[data-more]');if(!t)return;
   const d=t.dataset;
   try{
   if(d.open){const p=S.posts.find(x=>String(x.id)===d.open);if(p)openPost(p)}
@@ -794,8 +821,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
   else if(d.more!==undefined)t.classList.toggle('open');
   else if(d.st){if(d.st==='approved'&&!canApprove(cur))return toast('Only '+FIRST[cur.exec]+' can approve this.');edit('status',d.st)}
   else if(d.rev){const dec=d.rev;openModal(dec==='approve'?'Approve this post?':'What should change?',dec==='approve'?'Add an optional note for the writer.':'Your note goes to the writer and the post moves back to drafting.','',[{label:dec==='approve'?'Approve':'Send back',pri:true,fn:async note=>{await api.review(cur.id,dec,note);refreshDrawer(true);loadNotes();renderAll();toast(dec==='approve'?'Approved':'Sent back to the writer')}}])}
-  else if(d.act==='send'){await flush();if(cur.status!=='in_review'){edit('status','in_review');await flush();await api.addNote(cur.id,'sent','');loadNotes()}
-    openModal(`Send to ${FIRST[cur.exec]}`,'The post is now marked In review. Copy this message into Slack or email.',approvalMsg(cur),[{label:'Copy message',pri:true,fn:async t=>{try{await navigator.clipboard.writeText(t);toast('Copied')}catch(err){toast('Select the text and copy it')}}}])}
+  else if(d.act==='send'){await flush();if(cur.status!=='in_review'){const now=new Date().toISOString();cur.review_requested_at=now;cur.last_reminded_at=null;dirty.review_requested_at=now;dirty.last_reminded_at=null;edit('status','in_review');await flush();await api.addNote(cur.id,'sent','');loadNotes()}
+    sendModal(cur,`Send to ${FIRST[cur.exec]}`,'The post is now marked In review. Send this by email, or copy it into Slack.',approvalMsg(cur))}
+  else if(d.act==='remind')await remind(cur);
   else if(d.act==='scheduled')edit('status','scheduled');
   else if(d.act==='live'){if(!cur.posted_date){cur.posted_date=iso(new Date());dirty.posted_date=cur.posted_date;$('#pPosted').value=cur.posted_date}edit('status','live');toast('Marked live. Paste the live link if you have it.')}
   else if(d.act==='copy'){try{await navigator.clipboard.writeText(cur.draft||'');toast('Post text copied')}catch(err){openModal('Post text','Select and copy.',cur.draft||'',[])}}
