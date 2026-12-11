@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cybrary content desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f5f6fa,#151728);--line:light-dark(#e3e5ee,#272a40);--ink:light-dark(#14110f,#eceef8);--soft:light-dark(#5b5f70,#a3a7bd);--acc:light-dark(#1d2bd8,#8a93ff);--acc-ink:#fff;--warn:light-dark(#a24a00,#ffb37a);--ok:light-dark(#11734a,#6fe0a8);--bad:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;margin:0}
+a{color:var(--acc)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:40px}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+button.ghost{border-color:transparent;background:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);width:100%}
+label{display:block;font-size:13px;color:var(--soft);margin:0 0 4px}
+.muted{color:var(--soft)}.small{font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--panel);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.s-idea{color:var(--soft)}.s-drafting{color:var(--acc)}.s-in_review{color:var(--warn)}.s-changes_requested{color:var(--bad)}.s-approved,.s-scheduled{color:var(--ok)}.s-live{color:var(--ink)}.s-stalled{color:var(--soft)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.bar{max-width:1240px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{display:flex;align-items:baseline;gap:10px;margin-inline-end:auto}
+.brand h1{font-size:24px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--soft);font-weight:500;white-space:nowrap}
+nav a.on{background:var(--panel);color:var(--ink)}
+nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}
+.who{display:flex;gap:8px;align-items:center;font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;min-height:34px;padding:4px 12px;border-radius:7px;background:transparent}
+.seg button.on{background:var(--ink);color:var(--bg)}
+#demo{display:none;background:var(--acc);color:var(--acc-ink);font-size:13px;text-align:center;padding:6px 16px}
+#demo select{width:auto;padding:2px 6px;font-size:13px;background:var(--acc);color:#fff;border-color:#fff8;margin-inline-start:6px}
+</style>
+<div id="demo">Demo mode: sample data stored only in this browser tab. <label style="display:inline;color:inherit">Preview as <select id="demoRole"><option value="admin">You (admin)</option><option value="chris">Chris (approver)</option><option value="nick">Nick (approver)</option><option value="viewer">MacGyver viewer</option></select></label></div>
+<header>
+  <div class="bar">
+    <div class="brand"><h1>Cybrary content desk</h1><span class="muted small" id="who"></span></div>
+    <div class="seg" id="execSeg"><button data-x="all" class="on">Both</button><button data-x="chris">Chris</button><button data-x="nick">Nick</button></div>
+    <button class="ghost small" id="signOut" hidden>Sign out</button>
+  </div>
+  <div class="bar" style="padding-top:0"><nav id="nav"></nav></div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
+.view{display:none}.view.on{display:block}
+.head{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.head h2{font-size:34px}
+#login{max-width:420px;margin:12vh auto;padding:0 16px}
+#login h2{font-size:40px;margin-bottom:8px}
+#login form{display:grid;gap:12px;margin-top:20px}
+.empty{padding:28px;border:1px dashed var(--line);border-radius:12px;color:var(--soft);text-align:center}
+</style>
+<section id="login" hidden>
+  <h2>Cybrary content desk</h2>
+  <p class="muted">Sign in with your work email. We'll send you a one-time link.</p>
+  <form id="loginForm"><div><label for="email">Email</label><input id="email" type="email" required autocomplete="email"></div><button class="pri">Email me a sign-in link</button><p class="small muted" id="loginMsg"></p></form>
+</section>
+
+<main id="app" hidden>
+
+<style>
+.week{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px}
+.execcol{border:1px solid var(--line);border-radius:14px;padding:18px}
+.execcol h3{font-size:24px;margin-bottom:2px}
+.slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.slot:first-of-type{border-top:0}
+.slot .kind{font-size:12px;font-weight:600;color:var(--soft);width:76px}
+.slot .t{font-weight:600;cursor:pointer}
+.slot .t:hover{color:var(--acc)}
+.slot .meta{grid-column:2/4;font-size:13px;color:var(--soft)}
+.steps{display:flex;gap:3px;margin-top:14px}
+.steps span{height:6px;flex:1;border-radius:3px;background:var(--line)}
+.steps span.d{background:var(--acc)}
+.queue{margin-top:28px}
+.queue h3{font-size:22px;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer}
+.row:hover{border-color:var(--acc)}
+.row .t{font-weight:600;flex:1 1 260px}
+</style>
+<section class="view" id="v-week">
+  <div class="head"><div><h2 id="weekTitle">This week</h2><p class="muted" id="weekSub"></p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="planBtn">Plan next week</button><button class="pri" id="newBtn">New post</button></div></div>
+  <div id="approvalQ"></div>
+  <div class="week" id="weekGrid"></div>
+  <div class="queue" id="attnQ"></div>
+</section>
+
+<style>
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:var(--panel);border-radius:12px;padding:10px;min-height:200px}
+.col h4{margin:4px 6px 10px;font-size:13px;display:flex;justify-content:space-between}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.card:hover{border-color:var(--acc)}
+.card .t{font-weight:600;font-size:14px;margin:4px 0}
+</style>
+<section class="view" id="v-pipeline">
+  <div class="head"><h2>Pipeline</h2><button class="pri" data-new>New post</button></div>
+  <div class="board" id="board"></div>
+</section>
+
+<style>
+.ftools{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
+.ftools>div{width:auto}
+.finds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.find{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.find.used{opacity:.6}
+.find .au{font-weight:600}
+.find .hl{font-size:13px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.find .tx{font-size:14px;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.find .tx.open{-webkit-line-clamp:unset}
+.nums{display:flex;gap:14px;font-size:13px;color:var(--soft);flex-wrap:wrap}
+.nums b{color:var(--ink);font-size:16px}
+.find .act{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.find .act button,.find .act a{min-height:36px;padding:6px 10px;font-size:13px}
+.find .act a{border:1px solid var(--line);border-radius:8px;text-decoration:none;display:inline-flex;align-items:center}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+<section class="view" id="v-finds">
+  <div class="head"><div><h2>Finds</h2><p class="muted" id="findsSub">High-engagement LinkedIn posts on Nick's and Chris's topics, found Mondays and Wednesdays.</p></div></div>
+  <div class="ftools">
+    <div><label for="fState">Show</label><select id="fState"><option value="new">New</option><option value="saved">Saved</option><option value="used">Used</option><option value="dismissed">Dismissed</option><option value="all">All</option></select></div>
+    <div><label for="fMin">Min reactions</label><input id="fMin" type="number" min="0" step="10" value="50" style="width:110px"></div>
+    <div><label for="fMinC">Min comments</label><input id="fMinC" type="number" min="0" value="2" style="width:110px"></div>
+    <div><label for="fSort">Sort</label><select id="fSort"><option value="score">Best match</option><option value="reactions">Most reactions</option><option value="comments">Most comments</option><option value="recent">Newest</option></select></div>
+    <div style="flex:1 1 200px"><label for="fQ">Search</label><input id="fQ" type="search" placeholder="Author or words in the post"></div>
+  </div>
+  <div class="finds" id="findList"></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--soft);font-weight:600}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
+.pager{display:flex;gap:8px;align-items:center;justify-content:end;margin-top:12px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<section class="view" id="v-history">
+  <div class="head"><h2>All posts</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="csvBtn">Copy as sheet rows</button><button id="csvDl">Download CSV</button></div></div>
+  <div class="ftools">
+    <div style="flex:1 1 260px"><label for="hQ">Search</label><input id="hQ" type="search" placeholder="Topic, author, week number"></div>
+    <div><label for="hStatus">Status</label><select id="hStatus"><option value="">Any</option></select></div>
+    <div><label for="hKind">Type</label><select id="hKind"><option value="">Any</option><option value="original">Original</option><option value="response">Response</option></select></div>
+  </div>
+  <table class="stack"><thead><tr><th>Week</th><th>Date</th><th>Exec</th><th>Topic</th><th>Status</th><th>Posted</th></tr></thead><tbody id="hBody"></tbody></table>
+  <div class="pager"><span class="muted small" id="hCount"></span><button id="hPrev">Previous</button><button id="hNext">Next</button></div>
+</section>
+
+<section class="view" id="v-team">
+  <div class="head"><div><h2>Team</h2><p class="muted">Only people listed here can sign in. Approvers can approve or send back their own posts; viewers can read everything.</p></div></div>
+  <table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Approves for</th><th></th></tr></thead><tbody id="tBody"></tbody></table>
+  <form id="tForm" class="ftools" style="margin-top:16px">
+    <div><label for="tName">Name</label><input id="tName" required></div>
+    <div><label for="tEmail">Email</label><input id="tEmail" type="email" required></div>
+    <div><label for="tRole">Role</label><select id="tRole"><option value="viewer">Viewer</option><option value="writer">Writer</option><option value="approver">Approver</option><option value="admin">Admin</option></select></div>
+    <div><label for="tExec">Approves for</label><select id="tExec"><option value="">—</option><option value="chris">Chris</option><option value="nick">Nick</option></select></div>
+    <button class="pri">Add person</button>
+  </form>
+</section>
+</main>
+
+<style>
+#drawer{position:fixed;inset:0;display:none;z-index:20}
+#drawer.on{display:block}
+#drawer .shade{position:absolute;inset:0;background:#0007}
+#drawer .pane{position:absolute;inset-block:0;inset-inline-end:0;width:min(780px,100%);background:var(--bg);overflow-y:auto;padding:20px 22px 60px;box-shadow:-8px 0 30px #0003}
+.ptop{display:flex;gap:10px;align-items:start;justify-content:space-between}
+.ptop h2{font-size:30px}
+.doc{font-size:13px;color:var(--soft);margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.doc button{min-height:30px;padding:2px 8px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.stepper{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+.stepper button{min-height:34px;padding:4px 11px;font-size:13px;border-radius:99px}
+.stepper button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.src{background:var(--panel);border-radius:12px;padding:14px;margin:14px 0}
+.src textarea{min-height:110px;font-size:14px}
+#pDraft{min-height:300px;line-height:1.55}
+.count{font-size:12px;color:var(--soft);text-align:end;margin-top:4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.review{border:2px solid var(--warn);border-radius:12px;padding:14px;margin:16px 0}
+.notes{margin-top:22px}
+.note{padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.note .by{font-size:12px;color:var(--soft)}
+.saved{font-size:12px;color:var(--soft)}
+#toast{position:fixed;inset-block-end:20px;inset-inline-start:50%;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;display:none;max-width:90vw}
+#modal{position:fixed;inset:0;display:none;place-items:center;background:#0007;z-index:25;padding:16px}
+#modal.on{display:grid}
+#modal .box{background:var(--bg);border-radius:14px;padding:20px;width:min(560px,100%);display:grid;gap:12px}
+#modal textarea{min-height:140px;font-size:14px}
+</style>
+<div id="drawer"><div class="shade" data-close></div><div class="pane" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="ptop"><div><h2 id="pTitle"></h2><div class="doc"><span id="pDoc"></span><button id="pCopyTitle" type="button">Copy title</button><span class="saved" id="pSaved"></span></div></div><button class="ghost" data-close aria-label="Close">Close</button></div>
+  <div class="stepper" id="pSteps"></div>
+  <div id="pReview"></div>
+  <div class="grid">
+    <div><label for="pExec">Exec</label><select id="pExec"><option value="chris">Chris Murphy</option><option value="nick">Nick Misner</option></select></div>
+    <div><label for="pKind">Type</label><select id="pKind"><option value="original">Original thought</option><option value="response">Response / repost</option></select></div>
+    <div><label for="pDate">Planned date</label><input id="pDate" type="date"></div>
+    <div><label for="pWeek">Week</label><input id="pWeek" type="number" min="1"></div>
+  </div>
+  <div><label for="pTopic">Topic / headline</label><input id="pTopic"></div>
+  <div class="src" id="pSrc">
+    <div class="grid" style="margin:0 0 10px"><div style="grid-column:span 2"><label for="pUrl">Post we're responding to</label><input id="pUrl" type="url" placeholder="https://www.linkedin.com/posts/…"></div><div><label for="pAuthor">Author</label><input id="pAuthor"></div></div>
+    <label for="pSrcText">Original post text (for reviewers)</label><textarea id="pSrcText"></textarea>
+    <div class="small" style="margin-top:8px"><a id="pOpen" href="#" target="_blank" rel="noopener">Open the original on LinkedIn</a></div>
+  </div>
+  <div style="margin-top:16px"><label for="pDraft">Draft</label><textarea id="pDraft" placeholder="Write the post here."></textarea><div class="count" id="pCount"></div></div>
+  <div class="grid">
+    <div><label for="pPosted">Posted on</label><input id="pPosted" type="date"></div>
+    <div style="grid-column:span 2"><label for="pLive">Live post link</label><input id="pLive" type="url"></div>
+  </div>
+  <div class="small muted" id="pLegacy"></div>
+  <div class="actions" id="pActions"></div>
+  <div class="notes"><h3 style="font-size:20px">Notes and review history</h3><div id="pNotes"></div>
+    <form id="noteForm" style="display:flex;gap:8px;margin-top:10px"><input id="noteIn" placeholder="Add a note"><button>Add</button></form></div>
+</div></div>
+<div id="modal"><div class="box" role="dialog" aria-modal="true"><h3 id="mTitle" style="font-size:22px"></h3><p class="muted small" id="mSub"></p><textarea id="mText"></textarea><div style="display:flex;gap:8px;justify-content:end;flex-wrap:wrap" id="mBtns"></div></div></div>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+const EXEC={chris:'Chris Murphy',nick:'Nick Misner'};
+const FIRST={chris:'Chris',nick:'Nick'};
+const STATUSES=[['idea','Idea'],['drafting','Drafting'],['in_review','In review'],['changes_requested','Changes requested'],['approved','Approved'],['scheduled','Scheduled'],['live','Live'],['stalled','Stalled']];
+const SL=Object.fromEntries(STATUSES);
+const FLOW=['idea','drafting','in_review','approved','scheduled','live'];
+const chip=s=>`<span class="chip s-${esc(s)}"><i></i>${esc(SL[s]||s)}</span>`;
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=s=>{const d=pd(s);return d?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined}):''};
+const mdy=s=>{const d=pd(s);return d?`${d.getMonth()+1}-${d.getDate()}-${d.getFullYear()}`:''};
+const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)};
+const docTitle=p=>`Cybrary: ${EXEC[p.exec]}: LinkedIn Post (${mdy(p.planned_date)||'no date'})`;
+const postTitle=p=>p.kind==='response'?(p.source_author?`Response to ${p.source_author}`:(p.topic||'Response (author not set)')):(p.topic||'Untitled original post');
+const headTitle=p=>(p.week?`Week ${p.week}: `:'')+postTitle(p);
+const appLink=id=>location.href.split('#')[0]+'#post-'+id;
+
+/* ---------------- data layer ---------------- */
+const CFG=window.TRACKER_CONFIG||{};
+const DEMO=!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+let sb=null, me={email:'',name:'',role:null,exec:null};
+const S={posts:[],finds:[],members:[],notes:{}};
+
+const api=DEMO?{
+  async init(){
+    let d={posts:[],finds:[]};
+    try{d=window.DEMO_DATA||await (await fetch('demo-data.json')).json()}catch(e){}
+    let n=0;S.posts=d.posts.map(p=>({id:'p'+(++n),draft:'',...p}));S.finds=d.finds||[];
+    S.members=[{email:'you@macgyvermarketing.com',name:'You',role:'admin',exec:null},{email:'chris@cybrary.it',name:'Chris Murphy',role:'approver',exec:'chris'},{email:'nick@cybrary.it',name:'Nick Misner',role:'approver',exec:'nick'},{email:'colleague@macgyvermarketing.com',name:'MacGyver colleague',role:'viewer',exec:null}];
+    S.notes={};for(const p of S.posts)if(p._notes){S.notes[p.id]=p._notes;delete p._notes}
+    this.setRole('admin');return true;
+  },
+  setRole(r){const m={admin:S.members[0],chris:S.members[1],nick:S.members[2],viewer:S.members[3]}[r];me={...m}},
+  async savePost(p){const i=S.posts.findIndex(x=>x.id===p.id);if(i<0){p.id='p'+Date.now();S.posts.push(p)}else S.posts[i]={...S.posts[i],...p};return S.posts.find(x=>x.id===p.id)},
+  async deletePost(id){S.posts=S.posts.filter(p=>p.id!==id)},
+  async review(id,dec,note){const p=S.posts.find(x=>x.id===id);if(!(me.role==='admin'||(me.role==='approver'&&me.exec===p.exec)))throw Error('Only '+FIRST[p.exec]+' can approve this post');p.status=dec==='approve'?'approved':'changes_requested';p.approved_by=dec==='approve'?me.email:null;await this.addNote(id,dec==='approve'?'approved':'changes',note)},
+  async notes(id){return S.notes[id]||[]},
+  async addNote(id,kind,body){(S.notes[id]=S.notes[id]||[]).push({author:me.email,kind,body,created_at:new Date().toISOString()})},
+  async updateFind(id,patch){Object.assign(S.finds.find(f=>f.id===id),patch)},
+  async saveMember(m){const i=S.members.findIndex(x=>x.email===m.email);i<0?S.members.push(m):S.members[i]=m},
+  async deleteMember(e){S.members=S.members.filter(m=>m.email!==e)},
+  live(){}
+}:{
+  async init(){
+    sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session)return false;
+    me.email=session.user.email.toLowerCase();
+    const {data:m}=await sb.from('members').select('*');
+    S.members=m||[];const mine=S.members.find(x=>x.email.toLowerCase()===me.email);
+    if(!mine)return 'notmember';
+    Object.assign(me,mine);
+    await this.load();return true;
+  },
+  async load(){
+    const all=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('posts').select('*').order('planned_date',{ascending:false,nullsFirst:false}).range(from,from+999);if(error)throw error;all.push(...data);if(data.length<1000)break}
+    S.posts=all;
+    const since=new Date(Date.now()-60*864e5).toISOString();
+    const {data:f}=await sb.from('finds').select('*').or(`found_at.gte.${since},state.eq.saved`).order('found_at',{ascending:false}).limit(1000);
+    S.finds=f||[];
+  },
+  async savePost(p){const row={...p};delete row.created_at;delete row.updated_at;delete row.updated_by;
+    const q=row.id?sb.from('posts').update(row).eq('id',row.id):sb.from('posts').insert(row);
+    const {data,error}=await q.select().single();if(error)throw error;
+    const i=S.posts.findIndex(x=>x.id===data.id);i<0?S.posts.unshift(data):S.posts[i]=data;return data},
+  async deletePost(id){const {error}=await sb.from('posts').delete().eq('id',id);if(error)throw error;S.posts=S.posts.filter(p=>p.id!==id)},
+  async review(id,dec,note){const {error}=await sb.rpc('review_post',{p_id:id,p_decision:dec,p_note:note||''});if(error)throw error;
+    const {data}=await sb.from('posts').select('*').eq('id',id).single();const i=S.posts.findIndex(x=>x.id===id);S.posts[i]=data},
+  async notes(id){const {data}=await sb.from('post_notes').select('*').eq('post_id',id).order('created_at');return data||[]},
+  async addNote(id,kind,body){const {error}=await sb.from('post_notes').insert({post_id:id,kind,body,author:me.email});if(error)throw error},
+  async updateFind(id,patch){const {error}=await sb.from('finds').update(patch).eq('id',id);if(error)throw error;Object.assign(S.finds.find(f=>f.id===id),patch)},
+  async saveMember(m){const {error}=await sb.from('members').upsert({...m,email:m.email.toLowerCase()});if(error)throw error;const {data}=await sb.from('members').select('*');S.members=data},
+  async deleteMember(e){const {error}=await sb.from('members').delete().eq('email',e);if(error)throw error;S.members=S.members.filter(m=>m.email!==e)},
+  live(){let t;const re=()=>{clearTimeout(t);t=setTimeout(async()=>{await this.load();renderAll();if(cur)refreshDrawer()},600)};
+    sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).subscribe()}
+};
+const canWrite=()=>me.role==='admin'||me.role==='writer';
+const canApprove=p=>me.role==='admin'||(me.role==='approver'&&me.exec===p.exec);
+
+/* ---------------- state + routing ---------------- */
+let execF='all', cur=null;
+const VIEWS=[['week','This week'],['pipeline','Pipeline'],['finds','Finds'],['history','All posts'],['team','Team']];
+const visible=()=>S.posts.filter(p=>execF==='all'||p.exec===execF);
+function nav(){
+  const newFinds=S.finds.filter(f=>f.state==='new'&&(execF==='all'||f.exec===execF)&&passMin(f)).length;
+  const myQ=S.posts.filter(p=>p.status==='in_review'&&me.role==='approver'&&p.exec===me.exec).length;
+  $('#nav').innerHTML=VIEWS.filter(([k])=>k!=='team'||me.role==='admin').map(([k,l])=>`<a href="#${k}" data-v="${k}">${esc(l)}${k==='finds'&&newFinds?` <b>${newFinds}</b>`:''}${k==='week'&&myQ?` <b>${myQ}</b>`:''}</a>`).join('');
+  const v=$('.view.on');if(v)$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v.id.slice(2)));
+}
+function route(){
+  const h=location.hash.slice(1);
+  if(h.startsWith('post-')){if(!$('.view.on'))show('week');if(cur&&String(cur.id)===h.slice(5))return;const p=S.posts.find(x=>String(x.id)===h.slice(5));if(p)openPost(p,true);return}
+  closeDrawer(true);show(VIEWS.some(([k])=>k===h)&&(h!=='team'||me.role==='admin')?h:'week');
+}
+function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+addEventListener('hashchange',route);
+$('#execSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;execF=b.dataset.x;$$('#execSeg button').forEach(x=>x.classList.toggle('on',x===b));renderAll()});
+
+/* ---------------- this week ---------------- */
+function postingWeek(){const now=new Date();const m=monday(now);if(now.getDay()===6||now.getDay()===0)m.setDate(m.getDate()+7);return m}
+function inWeek(p,m){const d=pd(p.planned_date);if(!d)return false;const e=new Date(m);e.setDate(e.getDate()+7);return d>=m&&d<e}
+function stepsBar(s){const i=FLOW.indexOf(s==='changes_requested'?'drafting':s);return `<div class="steps" aria-hidden="true">${FLOW.map((_,j)=>`<span class="${j<=i?'d':''}"></span>`).join('')}</div>`}
+function renderWeek(){
+  const m=postingWeek();const end=new Date(m);end.setDate(end.getDate()+4);
+  $('#weekTitle').textContent='Week of '+m.toLocaleDateString(undefined,{month:'long',day:'numeric'});
+  $('#weekSub').textContent='Each exec gets one original post and one response per week.';
+  $('#newBtn').hidden=$('#planBtn').hidden=!canWrite();
+  const execs=execF==='all'?['chris','nick']:[execF];
+  $('#weekGrid').innerHTML=execs.map(x=>{
+    const ps=S.posts.filter(p=>p.exec===x&&inWeek(p,m));
+    const slot=k=>{const p=ps.find(q=>q.kind===k);const kl=k==='original'?'Original':'Response';
+      if(!p)return `<div class="slot"><span class="kind">${kl}</span><span class="muted">Nothing planned yet</span>${canWrite()?`<button data-add="${x}:${k}">Add</button>`:'<span></span>'}</div>`;
+      return `<div class="slot"><span class="kind">${kl}</span><span class="t" data-open="${esc(p.id)}">${esc(postTitle(p))}</span>${chip(p.status)}<span class="meta">${esc(fmt(p.planned_date))}${p.week?' · Week '+esc(p.week):''}${p.status==='changes_requested'?' · '+esc(FIRST[x])+' asked for changes':''}</span><div style="grid-column:1/4">${stepsBar(p.status)}</div></div>`};
+    return `<div class="execcol"><h3>${esc(EXEC[x])}</h3><p class="muted small" style="margin:0 0 6px">${x==='chris'?'Security leaders and buyers':'Learners, practitioners and career-changers'}</p>${slot('original')}${slot('response')}</div>`}).join('');
+  const mine=S.posts.filter(p=>p.status==='in_review'&&(me.role==='approver'?p.exec===me.exec:me.role!=='viewer')&&(execF==='all'||p.exec===execF));
+  $('#approvalQ').innerHTML=mine.length?`<div class="queue" style="margin:0 0 24px"><h3>${me.role==='approver'?'Waiting for your approval':'Out for approval'}</h3>${mine.map(rowHtml).join('')}</div>`:'';
+  const attn=visible().filter(p=>['changes_requested','approved','drafting','idea'].includes(p.status)&&!inWeek(p,m)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
+  $('#attnQ').innerHTML=attn.length?`<h3>Coming up and in progress</h3>${attn.slice(0,12).map(rowHtml).join('')}`:'';
+}
+const rowHtml=p=>`<div class="row" data-open="${esc(p.id)}"><span class="chip">${esc(FIRST[p.exec])}</span><span class="t">${esc(headTitle(p))}</span><span class="muted small">${esc(fmt(p.planned_date))}</span>${chip(p.status)}</div>`;
+
+/* ---------------- pipeline ---------------- */
+function renderBoard(){
+  const cols=['idea','drafting','changes_requested','in_review','approved','scheduled'];
+  $$('[data-new]').forEach(b=>b.hidden=!canWrite());
+  $('#board').innerHTML=cols.map(s=>{const ps=visible().filter(p=>p.status===s).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
+    return `<div class="col"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card" data-open="${esc(p.id)}"><span class="muted small">${esc(FIRST[p.exec])} · ${p.kind==='response'?'Response':'Original'} · ${esc(fmt(p.planned_date))}</span><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
+}
+
+/* ---------------- finds ---------------- */
+const passMin=f=>(f.reactions||0)>=(+$('#fMin').value||0)&&(f.comments||0)>=(+$('#fMinC').value||0);
+const ago=t=>{if(!t)return'';const d=(Date.now()-new Date(t))/864e5;return d<1?'today':d<2?'yesterday':Math.round(d)+' days ago'};
+function renderFinds(){
+  const st=$('#fState').value,q=$('#fQ').value.trim().toLowerCase(),so=$('#fSort').value;
+  let fs=S.finds.filter(f=>(st==='all'||f.state===st)&&(execF==='all'||f.exec===execF)&&passMin(f)&&(!q||`${f.author_name} ${f.text} ${f.author_headline}`.toLowerCase().includes(q)));
+  const key={score:f=>-f.score,reactions:f=>-f.reactions,comments:f=>-f.comments,recent:f=>-new Date(f.posted_at||f.found_at)}[so];
+  fs.sort((a,b)=>key(a)-key(b));
+  const used=new Set(S.posts.map(p=>p.source_author).filter(Boolean).map(a=>a.toLowerCase()));
+  $('#findList').innerHTML=fs.map(f=>{const u=safeUrl(f.url);const dup=used.has((f.author_name||'').toLowerCase());
+    return `<article class="find ${f.state==='used'?'used':''}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><div class="au">${esc(f.author_name||'Unknown author')}</div><div class="hl">${esc(f.author_headline||'')}</div></div><span class="chip">For ${esc(FIRST[f.exec])}</span></div>
+    <div class="nums"><span><b>${esc(f.reactions)}</b> reactions</span><span><b>${esc(f.comments)}</b> comments</span>${f.reposts?`<span><b>${esc(f.reposts)}</b> reposts</span>`:''}<span>${esc(ago(f.posted_at))}</span></div>
+    <div class="tx" data-more>${esc(f.text||'')}</div>
+    <div class="tags">${(f.topics||[]).slice(0,4).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}${dup?'<span class="chip s-in_review">Responded to this author before</span>':''}</div>
+    <div class="act">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Open on LinkedIn</a>`:''}${canWrite()&&f.state!=='used'?`<button class="pri" data-use="${esc(f.id)}:chris">Use for Chris</button><button class="pri" data-use="${esc(f.id)}:nick">Use for Nick</button>`:''}${canWrite()&&f.state==='new'?`<button data-fs="${esc(f.id)}:saved">Save</button><button class="ghost" data-fs="${esc(f.id)}:dismissed">Dismiss</button>`:''}${canWrite()&&(f.state==='saved'||f.state==='dismissed')?`<button class="ghost" data-fs="${esc(f.id)}:new">Move back to new</button>`:''}${f.post_id?`<button data-open="${esc(f.post_id)}">Open draft</button>`:''}</div></article>`}).join('')||`<div class="empty">${S.finds.length?'No posts match these filters.':'No finds yet. The finder runs Monday and Wednesday mornings.'}</div>`;
+}
+['fState','fMin','fMinC','fSort','fQ'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderFinds();nav()}));
+
+/* ---------------- history ---------------- */
+let hPage=0;const HP=50;
+$('#hStatus').innerHTML+=STATUSES.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
+function histRows(){const q=$('#hQ').value.trim().toLowerCase(),s=$('#hStatus').value,k=$('#hKind').value;
+  return visible().filter(p=>(!s||p.status===s)&&(!k||p.kind===k)&&(!q||`${headTitle(p)} ${p.topic} ${p.source_author||''} ${p.draft}`.toLowerCase().includes(q))).sort((a,b)=>(b.planned_date||'').localeCompare(a.planned_date||''))}
+function renderHistory(){const rs=histRows();const n=Math.max(1,Math.ceil(rs.length/HP));hPage=Math.min(hPage,n-1);
+  $('#hBody').innerHTML=rs.slice(hPage*HP,hPage*HP+HP).map(p=>`<tr data-open="${esc(p.id)}"><td>${esc(p.week??'')}</td><td>${esc(fmt(p.planned_date))}</td><td>${esc(FIRST[p.exec])}</td><td>${esc(postTitle(p))}</td><td>${chip(p.status)}</td><td>${esc(fmt(p.posted_date))}</td></tr>`).join('');
+  $('#hCount').textContent=`${rs.length} posts · page ${hPage+1} of ${n}`;$('#hPrev').disabled=hPage===0;$('#hNext').disabled=hPage>=n-1}
+['hQ','hStatus','hKind'].forEach(i=>$('#'+i).addEventListener('input',()=>{hPage=0;renderHistory()}));
+$('#hPrev').onclick=()=>{hPage--;renderHistory()};$('#hNext').onclick=()=>{hPage++;renderHistory()};
+const SHEET_STATUS={idea:'Not started',drafting:'Drafting',in_review:'Approving',changes_requested:'Approving',approved:'Approved',scheduled:'Posted/Scheduled',live:'Posted',stalled:'Stalled'};
+function sheetRows(){return histRows().map(p=>{const d=pd(p.planned_date);const pdt=pd(p.posted_date);return [d?`${d.getMonth()+1}/${d.getDate()}/${d.getFullYear()}`:'',p.week?'Week '+p.week:'',EXEC[p.exec],postTitle(p),p.kind==='response'?(p.source_url||''):'',docTitle(p),SHEET_STATUS[p.status],pdt?`${pdt.getMonth()+1}/${pdt.getDate()}`:'']})}
+const HDR=['Date','Week','Owner','Topic','Content','Google Doc','Status','Actual Post Date'];
+$('#csvBtn').onclick=async()=>{const t=[HDR,...sheetRows()].map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n');try{await navigator.clipboard.writeText(t);toast('Copied. Paste into cell A1 of a sheet tab.')}catch(e){openModal('Copy these rows','Select all and copy, then paste into your sheet.',t,[])}};
+$('#csvDl').onclick=()=>{const c=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':String(v);const t=[HDR,...sheetRows()].map(r=>r.map(c).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='content-tracker.csv';a.click()};
+
+/* ---------------- team ---------------- */
+const ROLE={admin:'Admin',writer:'Writer',approver:'Approver',viewer:'Viewer'};
+function renderTeam(){$('#tBody').innerHTML=S.members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(ROLE[m.role])}</td><td>${esc(m.exec?FIRST[m.exec]:'')}</td><td>${m.email!==me.email?`<button class="ghost" data-delm="${esc(m.email)}">Remove</button>`:'<span class="muted small">You</span>'}</td></tr>`).join('')}
+$('#tForm').addEventListener('submit',async e=>{e.preventDefault();const m={name:$('#tName').value.trim(),email:$('#tEmail').value.trim().toLowerCase(),role:$('#tRole').value,exec:$('#tExec').value||null};
+  if(m.role==='approver'&&!m.exec)return toast('Pick who this approver approves for.');
+  try{await api.saveMember(m);e.target.reset();renderTeam();toast(`${m.name} can now sign in.`)}catch(err){toast(err.message)}});
+
+/* ---------------- new posts ---------------- */
+function nextWeekNum(x,dateStr){const ps=S.posts.filter(p=>p.exec===x&&p.week&&p.planned_date).sort((a,b)=>b.planned_date.localeCompare(a.planned_date));if(!ps.length)return 1;
+  const d=pd(dateStr),last=ps[0];if(!d)return last.week+1;
+  const same=S.posts.find(p=>p.exec===x&&p.week&&p.planned_date&&monday(pd(p.planned_date)).getTime()===monday(d).getTime());
+  if(same)return same.week;return pd(last.planned_date)<d?last.week+1:null}
+function defaultDate(kind,m){const d=new Date(m||postingWeek());d.setDate(d.getDate()+(kind==='original'?1:3));return iso(d)}
+function openSlot(x,kind){const m=postingWeek();const today=iso(new Date());
+  for(let i=0;i<26;i++){const d=defaultDate(kind,m);if(d>=today&&!S.posts.some(p=>p.exec===x&&p.kind===kind&&p.status!=='stalled'&&inWeek(p,m)))return d;m.setDate(m.getDate()+7)}
+  return defaultDate(kind)}
+async function createPost(x,kind,extra={},m){
+  const date=extra.planned_date||(m?defaultDate(kind,m):openSlot(x,kind));
+  const p={exec:x,kind,planned_date:date,week:nextWeekNum(x,date),topic:'',draft:'',status:'idea',...extra};
+  try{const saved=await api.savePost(p);renderAll();location.hash='post-'+saved.id;return saved}catch(e){toast(e.message)}
+}
+$('#newBtn').onclick=$('[data-new]').onclick=()=>createPost(execF==='all'?'chris':execF,'original');
+$('#planBtn').onclick=async()=>{const m=postingWeek();m.setDate(m.getDate()+7);let n=0;
+  for(const x of ['chris','nick'])for(const k of ['original','response'])if(!S.posts.some(p=>p.exec===x&&p.kind===k&&inWeek(p,m))){await api.savePost({exec:x,kind:k,planned_date:defaultDate(k,m),week:nextWeekNum(x,defaultDate(k,m)),topic:'',draft:'',status:'idea'});n++}
+  renderAll();toast(n?`Added ${n} empty slots for the week of ${m.toLocaleDateString(undefined,{month:'short',day:'numeric'})}.`:'Next week is already planned.')};
+
+async function useFind(id,x){const f=S.finds.find(q=>q.id===id);
+  const p=await createPost(x,'response',{source_url:f.url,source_author:f.author_name,source_text:f.text,topic:'Response to '+(f.author_name||''),status:'drafting',find_id:f.id});
+  if(p){try{await api.updateFind(id,{state:'used',post_id:p.id})}catch(e){}renderFinds()}}
+
+/* ---------------- post drawer ---------------- */
+let saveT=null,dirty={};
+function openPost(p,fromRoute){if(cur&&cur.id!==p.id)flush();cur=p;dirty={};$('#drawer').classList.add('on');document.body.style.overflow='hidden';refreshDrawer(true);loadNotes();if(!fromRoute)location.hash='post-'+p.id}
+function closeDrawer(silent){if(!$('#drawer').classList.contains('on'))return;flush();$('#drawer').classList.remove('on');document.body.style.overflow='';cur=null;if(!silent&&location.hash.startsWith('#post-'))history.replaceState(null,'',location.pathname+location.search+'#'+($('.view.on')?.id.slice(2)||'week'))}
+const F={pExec:'exec',pKind:'kind',pDate:'planned_date',pWeek:'week',pTopic:'topic',pUrl:'source_url',pAuthor:'source_author',pSrcText:'source_text',pDraft:'draft',pPosted:'posted_date',pLive:'live_url'};
+function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;const w=canWrite();
+  $('#pTitle').textContent=headTitle(p);$('#pDoc').textContent=docTitle(p);
+  if(full)for(const [id,k] of Object.entries(F)){const el=$('#'+id);if(document.activeElement!==el)el.value=p[k]??'';el.disabled=!w}
+  $('#pSrc').style.display=p.kind==='response'?'':'none';
+  const u=safeUrl(p.source_url);$('#pOpen').style.display=u?'':'none';if(u)$('#pOpen').href=u;
+  $('#pCount').textContent=`${(p.draft||'').length} / 3,000 characters`;
+  $('#pLegacy').innerHTML=p.legacy_doc&&p.legacy_doc!=='Link'?`Older draft: <a href="https://drive.google.com/drive/search?q=${encodeURIComponent('"'+p.legacy_doc+'"')}" target="_blank" rel="noopener">${esc(p.legacy_doc)}</a> in Google Drive`:'';
+  $('#pSteps').innerHTML=STATUSES.map(([k,l])=>`<button type="button" class="${p.status===k?'on':''}" data-st="${k}" ${w?'':'disabled'}>${esc(l)}</button>`).join('');
+  $('#pReview').innerHTML=p.status==='in_review'&&canApprove(p)?`<div class="review"><strong>${me.role==='approver'?'Ready for your approval':'Waiting on '+esc(FIRST[p.exec])}</strong><p class="small muted" style="margin:4px 0 10px">Read the draft below${p.kind==='response'?' and the post it responds to':''}, then approve it or send it back with a note.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-rev="approve">Approve</button><button data-rev="changes">Request changes</button></div></div>`:
+    p.status==='approved'&&p.approved_by?`<p class="small" style="color:var(--ok)">Approved${p.approved_at?' '+esc(new Date(p.approved_at).toLocaleDateString()):''} by ${esc((S.members.find(m=>m.email===p.approved_by)||{}).name||p.approved_by)}</p>`:'';
+  const a=[];
+  if(w&&['idea','drafting','changes_requested'].includes(p.status))a.push('<button class="pri" data-act="send">Send for approval</button>');
+  if(w&&p.status==='in_review')a.push('<button data-act="send">Copy approval request again</button>');
+  if(w&&p.status==='approved')a.push('<button class="pri" data-act="scheduled">Mark scheduled</button>');
+  if(w&&['approved','scheduled'].includes(p.status))a.push('<button data-act="live">Mark live</button>');
+  a.push('<button data-act="copy">Copy post text</button>');
+  if(w)a.push('<button class="ghost" data-act="del" style="margin-inline-start:auto;color:var(--bad)">Delete</button>');
+  $('#pActions').innerHTML=a.join('');
+  $('#noteForm').style.display=me.role?'flex':'none';
+}
+async function loadNotes(){if(!cur)return;const id=cur.id;const ns=await api.notes(id);if(!cur||cur.id!==id)return;
+  const K={approved:'Approved',changes:'Asked for changes',sent:'Sent for approval',note:''};
+  $('#pNotes').innerHTML=ns.map(n=>`<div class="note"><div class="by">${esc((S.members.find(m=>m.email===n.author)||{}).name||n.author)} · ${esc(new Date(n.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}${K[n.kind]?' · <strong>'+esc(K[n.kind])+'</strong>':''}</div>${n.body?`<div style="white-space:pre-line">${esc(n.body)}</div>`:''}</div>`).join('')||'<p class="muted small">No notes yet.</p>'}
+function edit(k,v){if(k==='week')v=v===''?null:+v;if(['planned_date','posted_date','source_url','live_url','source_author','source_text'].includes(k)&&v==='')v=null;
+  cur[k]=v;dirty[k]=v;
+  if(k==='planned_date'&&v&&!('week' in dirty)){const wk=nextWeekNum(cur.exec,v);if(wk&&wk!==cur.week){cur.week=wk;dirty.week=wk;$('#pWeek').value=wk}}
+  if(k==='source_author'&&cur.kind==='response'&&(!cur.topic||/^Response to /.test(cur.topic))){cur.topic='Response to '+(v||'');dirty.topic=cur.topic;$('#pTopic').value=cur.topic}
+  if(k==='draft'&&v&&cur.status==='idea'){cur.status='drafting';dirty.status='drafting'}
+  $('#pSaved').textContent='Saving…';clearTimeout(saveT);saveT=setTimeout(flush,700);refreshDrawer(k==='kind'||k==='exec')}
+async function flush(){clearTimeout(saveT);if(!cur||!Object.keys(dirty).length)return;const patch={id:cur.id,...dirty};dirty={};
+  try{await api.savePost(patch);$('#pSaved').textContent='Saved';renderAll()}catch(e){$('#pSaved').textContent='Not saved: '+e.message;Object.assign(dirty,patch);delete dirty.id}}
+for(const [id,k] of Object.entries(F))$('#'+id).addEventListener('input',e=>edit(k,e.target.value));
+$('#pCopyTitle').onclick=async()=>{try{await navigator.clipboard.writeText(docTitle(cur));toast('Title copied')}catch(e){toast(docTitle(cur))}};
+$('#noteForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#noteIn').value.trim();if(!b)return;try{await api.addNote(cur.id,'note',b);$('#noteIn').value='';loadNotes()}catch(err){toast(err.message)}});
+
+function openModal(title,sub,text,btns){$('#mTitle').textContent=title;$('#mSub').textContent=sub;$('#mText').value=text;$('#mText').style.display=text===null?'none':'';
+  $('#mBtns').innerHTML=btns.map((b,i)=>`<button class="${b.pri?'pri':''}" data-mb="${i}">${esc(b.label)}</button>`).join('')+'<button data-mb="x">Close</button>';
+  $('#mBtns').onclick=async e=>{const i=e.target.dataset.mb;if(i===undefined)return;if(i!=='x')await btns[+i].fn($('#mText').value);$('#modal').classList.remove('on')};
+  $('#modal').classList.add('on');setTimeout(()=>(text!==null?$('#mText'):$('#mBtns button')).focus(),30)}
+function approvalMsg(p){return `Hi ${FIRST[p.exec]}, your ${p.kind==='response'?'response post':'post'} for ${fmt(p.planned_date)} is ready for approval:\n\n${docTitle(p)}\n${postTitle(p)}\n\nRead and approve it here: ${appLink(p.id)}${p.kind==='response'&&p.source_url?`\nOriginal post: ${p.source_url}`:''}`}
+
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-add],[data-use],[data-fs],[data-st],[data-rev],[data-act],[data-close],[data-delm],[data-more]');if(!t)return;
+  const d=t.dataset;
+  try{
+  if(d.open){const p=S.posts.find(x=>String(x.id)===d.open);if(p)openPost(p)}
+  else if(d.add){const [x,k]=d.add.split(':');createPost(x,k)}
+  else if(d.use){const [id,x]=d.use.split(':');useFind(id,x)}
+  else if(d.fs){const [id,s]=d.fs.split(':');await api.updateFind(id,{state:s});renderFinds();nav()}
+  else if(d.more!==undefined)t.classList.toggle('open');
+  else if(d.st){if(d.st==='approved'&&!canApprove(cur))return toast('Only '+FIRST[cur.exec]+' can approve this.');edit('status',d.st)}
+  else if(d.rev){const dec=d.rev;openModal(dec==='approve'?'Approve this post?':'What should change?',dec==='approve'?'Add an optional note for the writer.':'Your note goes to the writer and the post moves back to drafting.','',[{label:dec==='approve'?'Approve':'Send back',pri:true,fn:async note=>{await api.review(cur.id,dec,note);refreshDrawer(true);loadNotes();renderAll();toast(dec==='approve'?'Approved':'Sent back to the writer')}}])}
+  else if(d.act==='send'){await flush();if(cur.status!=='in_review'){edit('status','in_review');await flush();await api.addNote(cur.id,'sent','');loadNotes()}
+    openModal(`Send to ${FIRST[cur.exec]}`,'The post is now marked In review. Copy this message into Slack or email.',approvalMsg(cur),[{label:'Copy message',pri:true,fn:async t=>{try{await navigator.clipboard.writeText(t);toast('Copied')}catch(err){toast('Select the text and copy it')}}}])}
+  else if(d.act==='scheduled')edit('status','scheduled');
+  else if(d.act==='live'){if(!cur.posted_date){cur.posted_date=iso(new Date());dirty.posted_date=cur.posted_date;$('#pPosted').value=cur.posted_date}edit('status','live');toast('Marked live. Paste the live link if you have it.')}
+  else if(d.act==='copy'){try{await navigator.clipboard.writeText(cur.draft||'');toast('Post text copied')}catch(err){openModal('Post text','Select and copy.',cur.draft||'',[])}}
+  else if(d.act==='del')openModal('Delete this post?','This removes it and its notes for everyone.',null,[{label:'Delete',pri:true,fn:async()=>{const id=cur.id;closeDrawer();await api.deletePost(id);renderAll();toast('Deleted')}}]);
+  else if(d.close!==undefined)closeDrawer();
+  else if(d.delm){await api.deleteMember(d.delm);renderTeam()}
+  }catch(err){toast(err.message||String(err))}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal').classList.contains('on'))$('#modal').classList.remove('on');else closeDrawer()}});
+addEventListener('beforeunload',()=>flush());
+
+function renderAll(){renderWeek();renderBoard();renderFinds();renderHistory();if(me.role==='admin')renderTeam();
+  $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
+
+/* ---------------- start ---------------- */
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const em=$('#email').value.trim();$('#loginMsg').textContent='Sending…';
+  const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.href.split('#')[0],shouldCreateUser:true}});
+  $('#loginMsg').textContent=error?error.message:'Check your inbox for a sign-in link from Supabase. You can close this tab.'});
+$('#signOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$('#demoRole').addEventListener('change',e=>{api.setRole(e.target.value);closeDrawer();renderAll();route()});
+
+(async()=>{
+  if(DEMO){$('#demo').style.display='block'}
+  else if(!window.supabase){$('#login').hidden=false;$('#loginMsg').textContent='Could not load the sign-in library. Check your connection and reload.';return}
+  let ok;try{ok=await api.init()}catch(e){ok=false;console.error(e)}
+  if(!DEMO){sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_IN'&&$('#login').hidden===false)location.reload()})}
+  if(ok===true){if(me.role==='approver'&&me.exec){execF=me.exec;$$('#execSeg button').forEach(x=>x.classList.toggle('on',x.dataset.x===execF))}$('#app').hidden=false;if(!DEMO)$('#signOut').hidden=false;renderAll();route();api.live()}
+  else{$('#login').hidden=false;$('#execSeg').hidden=true;if(ok==='notmember'){$('#signOut').hidden=false;$('#loginMsg').textContent="You're signed in, but this email isn't on the team list yet. Ask the admin to add you on the Team page."}}
+})();
+}
+</script>
+</body>
+</html>
