@@ -135,6 +135,16 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 
 <style>
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+.bwrap{position:relative}
+.bfade{position:absolute;top:0;bottom:8px;width:64px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:2}
+.bfade.l{left:0;background:linear-gradient(to right,var(--bg),transparent)}
+.bfade.r{right:0;background:linear-gradient(to left,var(--bg),transparent)}
+.barrow{position:absolute;top:44px;z-index:3;width:42px;height:42px;min-height:0;padding:0;border-radius:50%;font-size:24px;line-height:1;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px #0002;opacity:0;pointer-events:none;transition:opacity .2s,background-color .12s}
+.barrow.l{left:-8px}.barrow.r{right:-8px}
+.bwrap.can-l .bfade.l,.bwrap.can-r .bfade.r,.bwrap.can-l .barrow.l,.bwrap.can-r .barrow.r{opacity:1;pointer-events:auto}
+.bwrap.can-l .bfade.l,.bwrap.can-r .bfade.r{pointer-events:none}
+.board{scrollbar-width:none}
+.board::-webkit-scrollbar{display:none}
 .board.can-drag{cursor:grab}
 .board.dragging{cursor:grabbing;user-select:none}
 .board.dragging .card{cursor:grabbing}
@@ -148,7 +158,7 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 </style>
 <section class="view" id="v-pipeline">
   <div class="head"><h2>Pipeline</h2><button class="pri" data-new>New post</button></div>
-  <div class="board" id="board"></div>
+  <div class="bwrap" id="bwrap"><div class="board" id="board"></div><div class="bfade l" aria-hidden="true"></div><div class="bfade r" aria-hidden="true"></div><button type="button" class="barrow l" data-bs="-1" aria-label="Scroll the pipeline left">‹</button><button type="button" class="barrow r" data-bs="1" aria-label="Scroll the pipeline right">›</button></div>
 </section>
 
 <style>
@@ -589,7 +599,10 @@ const rowHtml=(p,od)=>{const w=waitingSince(p);return `<div class="row x-${esc(p
 
 /* ---------------- pipeline ---------------- */
 {const bd=$('#board');let sx=0,sl=0,down=false,moved=false;
-  const fit=()=>bd.classList.toggle('can-drag',bd.scrollWidth>bd.clientWidth+1);new ResizeObserver(fit).observe(bd);
+  const wrap=$('#bwrap');
+  const fit=()=>{const max=bd.scrollWidth-bd.clientWidth;bd.classList.toggle('can-drag',max>1);wrap.classList.toggle('can-l',bd.scrollLeft>2);wrap.classList.toggle('can-r',bd.scrollLeft<max-2)};
+  new ResizeObserver(fit).observe(bd);bd.addEventListener('scroll',fit,{passive:true});
+  wrap.addEventListener('click',e=>{const b=e.target.closest('[data-bs]');if(!b)return;const smooth=!matchMedia('(prefers-reduced-motion: reduce)').matches;bd.scrollBy({left:+b.dataset.bs*bd.clientWidth*0.8,behavior:smooth?'smooth':'auto'})});
   bd.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!bd.classList.contains('can-drag'))return;down=true;moved=false;sx=e.clientX;sl=bd.scrollLeft;e.preventDefault()});
   addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx;if(!moved&&Math.abs(dx)>5){moved=true;bd.classList.add('dragging')}if(moved)bd.scrollLeft=sl-dx});
   addEventListener('pointerup',()=>{if(!down)return;down=false;bd.classList.remove('dragging');setTimeout(()=>{moved=false},0)});
