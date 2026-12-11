@@ -28,6 +28,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:40px}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
 button.ghost{border-color:transparent;background:transparent}
+button,.imgbox label.btn,.find .act a,.tabs a,.row,.card,.selbtn,.dpbtn{transition:background-color .12s,border-color .12s,color .12s,filter .12s}
+button:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 6%,var(--bg))}
+button.pri:hover:not(:disabled){background:color-mix(in srgb,var(--acc) 84%,var(--bg));border-color:color-mix(in srgb,var(--acc) 84%,var(--bg))}
+button.use:hover:not(:disabled),button.remind:hover:not(:disabled){background:color-mix(in srgb,var(--x) 84%,var(--bg));border-color:color-mix(in srgb,var(--x) 84%,var(--bg))}
+button.ghost:hover:not(:disabled){background:var(--panel)}
+.seg button:hover:not(.on):not(:disabled){background:var(--panel)}
+.selbtn:hover:not(:disabled),.dpbtn:hover:not(:disabled){background:var(--bg);border-color:color-mix(in srgb,var(--ink) 35%,var(--line))}
+.imgbox label.btn:hover,.find .act a:hover{background:color-mix(in srgb,var(--ink) 6%,var(--bg))}
+.tabs a:hover{color:var(--ink)}
+input:hover:not(:disabled):not(:focus),textarea:hover:not(:disabled):not(:focus){border-color:color-mix(in srgb,var(--ink) 25%,var(--line))}
+tbody tr{transition:background-color .12s}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);width:100%}
 label{display:block;font-size:13px;color:var(--soft);margin:0 0 4px}
@@ -48,8 +59,9 @@ header .seg{background:var(--bg)}
 .brand{display:flex;align-items:baseline;gap:10px;margin-inline-end:auto}
 .brand h1{font-size:24px}
 nav{display:flex;gap:4px;overflow-x:auto}
-nav a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--soft);font-weight:500;white-space:nowrap}
-nav a.on{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+nav a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--soft);font-weight:500;white-space:nowrap;transition:background-color .12s,color .12s}
+nav a.on,nav a:hover{background:var(--bg);color:var(--ink)}
+nav a{flex:none}
 nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}
 .who{display:flex;gap:8px;align-items:center;font-size:13px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px}
@@ -57,6 +69,7 @@ nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:
 .seg button.on{background:var(--ink);color:var(--bg)}
 #execSeg button[data-x=chris].on,#cExec button[data-x=chris].on{background:var(--chris);color:var(--bg)}
 #execSeg button[data-x=nick].on,#cExec button[data-x=nick].on{background:var(--nick);color:var(--bg)}
+.seg button.on:hover{filter:brightness(1.08)}
 #demo{display:none;background:var(--acc);color:var(--acc-ink);font-size:13px;text-align:center;padding:6px 16px}
 #demo select{width:auto;padding:2px 6px;font-size:13px;background:var(--acc);color:var(--acc-ink);border-color:currentColor;margin-inline-start:6px}
 </style>
@@ -222,14 +235,39 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
 </style>
 <section class="view" id="v-history">
-  <div class="head"><h2>All posts</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="csvBtn">Copy as sheet rows</button><button id="csvDl">Download CSV</button></div></div>
+  <style>
+  .mcal .bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .mcal .bar2 h3{font-size:24px;min-width:200px}
+  .mcal .nav2{display:flex;gap:6px}
+  .mcal .nav2 button{min-height:38px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--soft);margin:0 0 12px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+  .legend b{width:4px;height:12px;border-radius:2px;background:var(--x)}
+  .mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-inline-start:1px solid var(--line)}
+  .mgrid .dow{font-size:12px;font-weight:600;color:var(--soft);padding:6px 8px;border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--panel)}
+  .mgrid .day{min-height:118px;padding:6px;border-inline-end:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+  .mgrid .day.out{background:color-mix(in srgb,var(--panel) 60%,var(--bg))}
+  .mgrid .day.out .dn{opacity:.5}
+  .mgrid .dn{font-size:13px;font-weight:600;align-self:flex-start;min-width:24px;height:24px;display:grid;place-items:center;border-radius:99px;padding:0 6px}
+  .mgrid .day.today .dn{background:var(--ink);color:var(--bg)}
+  .mgrid .dn small{display:none;font-weight:400;color:var(--soft);margin-inline-start:6px}
+  .pc{display:block;width:100%;text-align:start;min-height:0;padding:4px 6px 4px 8px;border-radius:6px;border:0;border-inline-start:4px solid var(--x);background:color-mix(in srgb,var(--c) 16%,var(--bg));font-size:12px;line-height:1.3;cursor:pointer}
+  .pc:hover:not(:disabled){background:color-mix(in srgb,var(--c) 28%,var(--bg))}
+  .pc .st{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--c);font-size:11px}
+  .pc .st i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+  .pc .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+  @media(max-width:700px){.mgrid{grid-template-columns:minmax(0,1fr)}.mgrid .dow,.mgrid .day.none{display:none}.mgrid .day{min-height:0}.mgrid .dn{align-self:stretch;display:flex;align-items:baseline;justify-content:start;gap:2px;height:auto}.mgrid .dn small{display:inline}}
+  </style>
+  <div class="head"><h2>All posts</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="hView"><button type="button" data-v="list">List</button><button type="button" data-v="cal">Calendar</button></div><button id="csvBtn">Copy as sheet rows</button><button id="csvDl">Download CSV</button></div></div>
   <div class="ftools">
     <div style="flex:1 1 260px"><label for="hQ">Search</label><input id="hQ" type="search" placeholder="Topic, author, week number"></div>
     <div><label for="hStatus">Status</label><select id="hStatus"><option value="">Any</option></select></div>
     <div><label for="hKind">Type</label><select id="hKind"><option value="">Any</option><option value="original">Original</option><option value="response">Response</option></select></div>
   </div>
-  <table class="stack"><thead><tr><th>Week</th><th>Date</th><th>Exec</th><th>Topic</th><th>Status</th><th>Posted</th></tr></thead><tbody id="hBody"></tbody></table>
-  <div class="pager"><span class="muted small" id="hCount"></span><button id="hPrev">Previous</button><button id="hNext">Next</button></div>
+  <div id="hList"><table class="stack"><thead><tr><th>Week</th><th>Date</th><th>Exec</th><th>Topic</th><th>Status</th><th>Posted</th></tr></thead><tbody id="hBody"></tbody></table>
+  <div class="pager"><span class="muted small" id="hCount"></span><button id="hPrev">Previous</button><button id="hNext">Next</button></div></div>
+  <div id="hCal" class="mcal" hidden></div>
 </section>
 
 <style>
@@ -514,6 +552,7 @@ function route(){
   closeDrawer(true);
   if(['new','original','reposts','finds'].includes(h)){if(h==='original'&&!canWrite())h='reposts';show('new');setSub(h==='original'?'original':h==='new'?sub:'reposts');return}
   if(h==='team')h='settings';
+  if(h==='calendar'){h='history';hView='cal';renderHistory()}
   show(VIEWS.some(([k])=>k===h)?h:'week');
 }
 function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
@@ -582,7 +621,25 @@ let hPage=0;const HP=50;
 $('#hStatus').innerHTML+=STATUSES.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('');
 function histRows(){const q=$('#hQ').value.trim().toLowerCase(),s=$('#hStatus').value,k=$('#hKind').value;
   return visible().filter(p=>(!s||p.status===s)&&(!k||p.kind===k)&&(!q||`${headTitle(p)} ${p.topic} ${p.source_author||''} ${p.draft}`.toLowerCase().includes(q))).sort((a,b)=>(b.planned_date||'').localeCompare(a.planned_date||''))}
-function renderHistory(){const rs=histRows();const n=Math.max(1,Math.ceil(rs.length/HP));hPage=Math.min(hPage,n-1);
+let hView='list',calM=null;
+try{hView=localStorage.getItem('desk-hview')||'list'}catch(e){}
+function setHView(v){hView=v;try{localStorage.setItem('desk-hview',v)}catch(e){}renderHistory()}
+$('#hView').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setHView(b.dataset.v)});
+function renderCal(){const rs=histRows().filter(p=>p.planned_date);
+  if(!calM){const t=new Date();calM=new Date(t.getFullYear(),t.getMonth(),1)}
+  const y=calM.getFullYear(),m=calM.getMonth(),start=new Date(y,m,1);start.setDate(1-start.getDay());
+  const by={};for(const p of rs)(by[p.planned_date]=by[p.planned_date]||[]).push(p);
+  const order={chris:0,nick:1};const today=iso(new Date());
+  let cells='';for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);if(i===35&&d.getMonth()!==m)break;
+    const ps=(by[k]||[]).sort((a,b)=>order[a.exec]-order[b.exec]||a.kind.localeCompare(b.kind));
+    cells+=`<div class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}${ps.length?'':' none'}"><span class="dn">${d.getDate()}<small>${esc(d.toLocaleDateString(undefined,{weekday:'long',month:'short'}))}</small></span>${ps.map(p=>`<button type="button" class="pc x-${esc(p.exec)}" style="--c:var(--st-${esc(p.status)})" data-open="${esc(p.id)}" title="${esc(EXEC[p.exec]+' · '+(p.kind==='response'?'Response':'Original')+' · '+SL[p.status]+'\n'+headTitle(p))}"><span class="st"><i></i>${esc(SL[p.status])} · ${esc(FIRST[p.exec])}</span><span class="tt">${esc(postTitle(p))}</span></button>`).join('')}</div>`}
+  const inMonth=rs.filter(p=>{const d=pd(p.planned_date);return d.getFullYear()===y&&d.getMonth()===m}).length;
+  $('#hCal').innerHTML=`<div class="bar2"><h3>${esc(MONTHS[m])} ${y}</h3><span class="muted small">${inMonth} post${inMonth===1?'':'s'} this month</span><div class="nav2"><button type="button" data-cm="-1" aria-label="Previous month">‹ Prev</button><button type="button" data-cm="0">Today</button><button type="button" data-cm="1" aria-label="Next month">Next ›</button></div></div>
+    <div class="legend">${STATUSES.map(([k,l])=>`<span style="--c:var(--st-${k})"><i></i>${esc(l)}</span>`).join('')}<span class="x-chris"><b></b>Chris</span><span class="x-nick"><b></b>Nick</span></div>
+    <div class="mgrid">${WD.map((_,i)=>`<div class="dow">${esc(new Date(2023,0,1+i).toLocaleDateString(undefined,{weekday:'short'}))}</div>`).join('')}${cells}</div>`}
+$('#hCal').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;const v=+b.dataset.cm;if(v===0){const t=new Date();calM=new Date(t.getFullYear(),t.getMonth(),1)}else calM=new Date(calM.getFullYear(),calM.getMonth()+v,1);renderCal()});
+function renderHistory(){$$('#hView button').forEach(b=>b.classList.toggle('on',b.dataset.v===hView));const cal=hView==='cal';$('#hList').hidden=cal;$('#hCal').hidden=!cal;if(cal){renderCal();return}
+  const rs=histRows();const n=Math.max(1,Math.ceil(rs.length/HP));hPage=Math.min(hPage,n-1);
   $('#hBody').innerHTML=rs.slice(hPage*HP,hPage*HP+HP).map(p=>`<tr data-open="${esc(p.id)}"><td>${esc(p.week??'')}</td><td>${esc(fmt(p.planned_date))}</td><td>${xchip(p.exec)}</td><td>${esc(postTitle(p))}</td><td>${chip(p.status)}</td><td>${esc(fmt(p.posted_date))}</td></tr>`).join('');
   $('#hCount').textContent=`${rs.length} posts · page ${hPage+1} of ${n}`;$('#hPrev').disabled=hPage===0;$('#hNext').disabled=hPage>=n-1}
 ['hQ','hStatus','hKind'].forEach(i=>$('#'+i).addEventListener('input',()=>{hPage=0;renderHistory()}));
