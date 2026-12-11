@@ -129,8 +129,44 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
 .find .act a{border:1px solid var(--line);border-radius:8px;text-decoration:none;display:inline-flex;align-items:center}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
 </style>
-<section class="view" id="v-finds">
-  <div class="head"><div><h2>Finds</h2><p class="muted" id="findsSub">High-engagement LinkedIn posts on Nick's and Chris's topics, found Mondays and Wednesdays.</p></div></div>
+<style>
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs a{padding:10px 16px;text-decoration:none;color:var(--soft);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--ink);border-color:var(--acc)}
+.tabs a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}
+.composer{border:1px solid var(--line);border-radius:14px;padding:18px;max-width:860px}
+.composer .grid{margin-top:0}
+#cDraft{min-height:280px;line-height:1.55}
+.emo{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 6px;align-items:center}
+.emo button{min-height:34px;min-width:34px;padding:2px;border:0;background:transparent;font-size:18px;border-radius:6px}
+.emo button:hover{background:var(--panel)}
+.emo .more{font-size:12px;color:var(--soft);padding:0 6px;min-width:auto}
+.emo .all{display:none}.emo.open .all{display:contents}
+.imgbox{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.imgbox img{max-width:min(100%,360px);max-height:240px;border-radius:10px;border:1px solid var(--line);display:block;flex-basis:100%;object-fit:contain;object-position:left}
+.imgbox label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--ink);font-size:15px;margin:0}
+.imgbox label.btn:focus-within{outline:2px solid var(--acc)}
+.imgbox input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.imgbox a{font-size:14px}
+</style>
+<section class="view" id="v-new">
+  <div class="head"><h2>New post</h2></div>
+  <div class="tabs"><a href="#original" data-sub="original">Original</a><a href="#reposts" data-sub="reposts">Reposts<b id="repCount" hidden></b></a></div>
+  <div id="sub-original">
+    <div class="composer" id="composer">
+      <div class="grid">
+        <div><label>For</label><div class="seg" id="cExec"><button type="button" data-x="chris" class="on">Chris</button><button type="button" data-x="nick">Nick</button></div></div>
+        <div><label for="cDate">Planned date</label><input id="cDate" type="date"></div>
+      </div>
+      <div><label for="cTopic">Topic / headline</label><input id="cTopic" placeholder="What's this post about?"></div>
+      <div style="margin-top:14px"><label for="cDraft">Post</label><div class="emo" data-for="cDraft"></div><textarea id="cDraft" placeholder="Write the post here."></textarea><div class="count" id="cCount"></div></div>
+      <div class="imgbox" id="cImg"></div>
+      <div class="actions"><button class="pri" id="cSave" type="button">Save draft</button><button id="cSaveOpen" type="button">Save and open</button><span class="muted small" id="cMsg"></span></div>
+    </div>
+    <div class="queue" id="origList"></div>
+  </div>
+  <div id="sub-reposts">
+  <p class="muted" style="margin-top:0">High-engagement LinkedIn posts on Nick's and Chris's topics, found Monday and Wednesday mornings. Pick one to respond to.</p>
   <div class="ftools">
     <div><label for="fState">Show</label><select id="fState"><option value="new">New</option><option value="saved">Saved</option><option value="used">Used</option><option value="dismissed">Dismissed</option><option value="all">All</option></select></div>
     <div><label for="fMin">Min reactions</label><input id="fMin" type="number" min="0" step="10" value="50" style="width:110px"></div>
@@ -139,6 +175,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
     <div style="flex:1 1 200px"><label for="fQ">Search</label><input id="fQ" type="search" placeholder="Author or words in the post"></div>
   </div>
   <div class="finds" id="findList"></div>
+  </div>
 </section>
 
 <style>
@@ -203,7 +240,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 #modal textarea{min-height:140px;font-size:14px}
 </style>
 <div id="drawer"><div class="shade" data-close></div><div class="pane" role="dialog" aria-modal="true" aria-labelledby="pTitle">
-  <div class="ptop"><div><h2 id="pTitle"></h2><div class="doc"><span id="pDoc"></span><button id="pCopyTitle" type="button">Copy title</button><span class="saved" id="pSaved"></span></div></div><button class="ghost" data-close aria-label="Close">Close</button></div>
+  <div class="ptop"><div><h2 id="pTitle"></h2><div class="doc"><span id="pDoc"></span><button id="pCopyTitle" type="button">Copy title</button><a id="pDocLink" target="_blank" rel="noopener" hidden>Open Google Doc</a><span id="pDocWait" hidden>Google Doc on its way (about 5 min)</span><span class="saved" id="pSaved"></span></div></div><button class="ghost" data-close aria-label="Close">Close</button></div>
   <div class="stepper" id="pSteps"></div>
   <div id="pReview"></div>
   <div class="grid">
@@ -218,7 +255,8 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
     <label for="pSrcText">Original post text (for reviewers)</label><textarea id="pSrcText"></textarea>
     <div class="small" style="margin-top:8px"><a id="pOpen" href="#" target="_blank" rel="noopener">Open the original on LinkedIn</a></div>
   </div>
-  <div style="margin-top:16px"><label for="pDraft">Draft</label><textarea id="pDraft" placeholder="Write the post here."></textarea><div class="count" id="pCount"></div></div>
+  <div style="margin-top:16px"><label for="pDraft">Draft</label><div class="emo" data-for="pDraft"></div><textarea id="pDraft" placeholder="Write the post here."></textarea><div class="count" id="pCount"></div></div>
+  <div class="imgbox" id="pImg"></div>
   <div class="grid">
     <div><label for="pPosted">Posted on</label><input id="pPosted" type="date"></div>
     <div style="grid-column:span 2"><label for="pLive">Live post link</label><input id="pLive" type="url"></div>
@@ -257,7 +295,7 @@ const headTitle=p=>(p.week?`Week ${p.week}: `:'')+postTitle(p);
 const appLink=id=>location.href.split('#')[0]+'#post-'+id;
 
 /* ---------------- data layer ---------------- */
-const CFG=window.TRACKER_CONFIG||{};
+const CFG={...(window.TRACKER_CONFIG||{})};CFG.supabaseUrl=String(CFG.supabaseUrl||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'');CFG.supabaseAnonKey=String(CFG.supabaseAnonKey||'').trim();
 const DEMO=!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
 let sb=null, me={email:'',name:'',role:null,exec:null};
 const S={posts:[],finds:[],members:[],notes:{}};
@@ -280,6 +318,10 @@ const api=DEMO?{
   async updateFind(id,patch){Object.assign(S.finds.find(f=>f.id===id),patch)},
   async saveMember(m){const i=S.members.findIndex(x=>x.email===m.email);i<0?S.members.push(m):S.members[i]=m},
   async deleteMember(e){S.members=S.members.filter(m=>m.email!==e)},
+  imgs:{},
+  async uploadImage(id,file){const path=`${id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,'_')}`;this.imgs[path]=URL.createObjectURL(file);return path},
+  async imageUrl(path){return this.imgs[path]||''},
+  async removeImage(path){delete this.imgs[path]},
   live(){}
 }:{
   async init(){
@@ -312,6 +354,10 @@ const api=DEMO?{
   async updateFind(id,patch){const {error}=await sb.from('finds').update(patch).eq('id',id);if(error)throw error;Object.assign(S.finds.find(f=>f.id===id),patch)},
   async saveMember(m){const {error}=await sb.from('members').upsert({...m,email:m.email.toLowerCase()});if(error)throw error;const {data}=await sb.from('members').select('*');S.members=data},
   async deleteMember(e){const {error}=await sb.from('members').delete().eq('email',e);if(error)throw error;S.members=S.members.filter(m=>m.email!==e)},
+  urls:{},
+  async uploadImage(id,file){const path=`${id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,'_')}`;const {error}=await sb.storage.from('post-images').upload(path,file,{contentType:file.type});if(error)throw error;return path},
+  async imageUrl(path){const c=this.urls[path];if(c&&c.exp>Date.now())return c.url;const {data,error}=await sb.storage.from('post-images').createSignedUrl(path,3600);if(error)return '';this.urls[path]={url:data.signedUrl,exp:Date.now()+3e6};return data.signedUrl},
+  async removeImage(path){await sb.storage.from('post-images').remove([path])},
   live(){let t;const re=()=>{clearTimeout(t);t=setTimeout(async()=>{await this.load();renderAll();if(cur)refreshDrawer()},600)};
     sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).subscribe()}
 };
@@ -320,18 +366,23 @@ const canApprove=p=>me.role==='admin'||(me.role==='approver'&&me.exec===p.exec);
 
 /* ---------------- state + routing ---------------- */
 let execF='all', cur=null;
-const VIEWS=[['week','This week'],['pipeline','Pipeline'],['finds','Finds'],['history','All posts'],['team','Team']];
+const VIEWS=[['week','This week'],['new','New post'],['pipeline','Pipeline'],['history','All posts'],['team','Team']];
+let sub='reposts';
+function setSub(x){sub=x;$$('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.sub===x));$('#sub-original').hidden=x!=='original';$('#sub-reposts').hidden=x!=='reposts';if(x==='original')composerDefaults()}
 const visible=()=>S.posts.filter(p=>execF==='all'||p.exec===execF);
 function nav(){
   const newFinds=S.finds.filter(f=>f.state==='new'&&(execF==='all'||f.exec===execF)&&passMin(f)).length;
   const myQ=S.posts.filter(p=>p.status==='in_review'&&me.role==='approver'&&p.exec===me.exec).length;
-  $('#nav').innerHTML=VIEWS.filter(([k])=>k!=='team'||me.role==='admin').map(([k,l])=>`<a href="#${k}" data-v="${k}">${esc(l)}${k==='finds'&&newFinds?` <b>${newFinds}</b>`:''}${k==='week'&&myQ?` <b>${myQ}</b>`:''}</a>`).join('');
+  $('#nav').innerHTML=VIEWS.filter(([k])=>k!=='team'||me.role==='admin').map(([k,l])=>`<a href="#${k==='new'?sub:k}" data-v="${k}">${esc(l)}${k==='new'&&newFinds&&canWrite()?` <b>${newFinds}</b>`:''}${k==='week'&&myQ?` <b>${myQ}</b>`:''}</a>`).join('');
   const v=$('.view.on');if(v)$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v.id.slice(2)));
+  const rc=$('#repCount');rc.hidden=!newFinds;rc.textContent=newFinds;
 }
 function route(){
-  const h=location.hash.slice(1);
+  let h=location.hash.slice(1);
   if(h.startsWith('post-')){if(!$('.view.on'))show('week');if(cur&&String(cur.id)===h.slice(5))return;const p=S.posts.find(x=>String(x.id)===h.slice(5));if(p)openPost(p,true);return}
-  closeDrawer(true);show(VIEWS.some(([k])=>k===h)&&(h!=='team'||me.role==='admin')?h:'week');
+  closeDrawer(true);
+  if(['new','original','reposts','finds'].includes(h)){if(h==='original'&&!canWrite())h='reposts';show('new');setSub(h==='original'?'original':h==='new'?sub:'reposts');return}
+  show(VIEWS.some(([k])=>k===h)&&(h!=='team'||me.role==='admin')?h:'week');
 }
 function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
@@ -383,7 +434,7 @@ function renderFinds(){
     <div class="nums"><span><b>${esc(f.reactions)}</b> reactions</span><span><b>${esc(f.comments)}</b> comments</span>${f.reposts?`<span><b>${esc(f.reposts)}</b> reposts</span>`:''}<span>${esc(ago(f.posted_at))}</span></div>
     <div class="tx" data-more>${esc(f.text||'')}</div>
     <div class="tags">${(f.topics||[]).slice(0,4).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}${dup?'<span class="chip s-in_review">Responded to this author before</span>':''}</div>
-    <div class="act">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Open on LinkedIn</a>`:''}${canWrite()&&f.state!=='used'?`<button class="pri" data-use="${esc(f.id)}:chris">Use for Chris</button><button class="pri" data-use="${esc(f.id)}:nick">Use for Nick</button>`:''}${canWrite()&&f.state==='new'?`<button data-fs="${esc(f.id)}:saved">Save</button><button class="ghost" data-fs="${esc(f.id)}:dismissed">Dismiss</button>`:''}${canWrite()&&(f.state==='saved'||f.state==='dismissed')?`<button class="ghost" data-fs="${esc(f.id)}:new">Move back to new</button>`:''}${f.post_id?`<button data-open="${esc(f.post_id)}">Open draft</button>`:''}</div></article>`}).join('')||`<div class="empty">${S.finds.length?'No posts match these filters.':'No finds yet. The finder runs Monday and Wednesday mornings.'}</div>`;
+    <div class="act">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Open on LinkedIn</a>`:''}${canWrite()&&f.state!=='used'?`<button class="pri" data-use="${esc(f.id)}:chris">Use for Chris</button><button class="pri" data-use="${esc(f.id)}:nick">Use for Nick</button>`:''}${canWrite()&&f.state==='new'?`<button data-fs="${esc(f.id)}:saved">Save</button><button class="ghost" data-fs="${esc(f.id)}:dismissed">Dismiss</button>`:''}${canWrite()&&(f.state==='saved'||f.state==='dismissed')?`<button class="ghost" data-fs="${esc(f.id)}:new">Move back to new</button>`:''}${f.post_id?`<button data-open="${esc(f.post_id)}">Open draft</button>`:''}</div></article>`}).join('')||`<div class="empty">${S.finds.length?'No posts match these filters.':'Nothing new yet. The finder runs Monday and Wednesday mornings.'}</div>`;
 }
 ['fState','fMin','fMinC','fSort','fQ'].forEach(i=>$('#'+i).addEventListener('input',()=>{renderFinds();nav()}));
 
@@ -419,12 +470,12 @@ function defaultDate(kind,m){const d=new Date(m||postingWeek());d.setDate(d.getD
 function openSlot(x,kind){const m=postingWeek();const today=iso(new Date());
   for(let i=0;i<26;i++){const d=defaultDate(kind,m);if(d>=today&&!S.posts.some(p=>p.exec===x&&p.kind===kind&&p.status!=='stalled'&&inWeek(p,m)))return d;m.setDate(m.getDate()+7)}
   return defaultDate(kind)}
-async function createPost(x,kind,extra={},m){
+async function createPost(x,kind,extra={},m,stay){
   const date=extra.planned_date||(m?defaultDate(kind,m):openSlot(x,kind));
   const p={exec:x,kind,planned_date:date,week:nextWeekNum(x,date),topic:'',draft:'',status:'idea',...extra};
-  try{const saved=await api.savePost(p);renderAll();location.hash='post-'+saved.id;return saved}catch(e){toast(e.message)}
+  try{const saved=await api.savePost(p);renderAll();if(!stay)location.hash='post-'+saved.id;return saved}catch(e){toast(e.message)}
 }
-$('#newBtn').onclick=$('[data-new]').onclick=()=>createPost(execF==='all'?'chris':execF,'original');
+$('#newBtn').onclick=$('[data-new]').onclick=()=>{location.hash='original'};
 $('#planBtn').onclick=async()=>{const m=postingWeek();m.setDate(m.getDate()+7);let n=0;
   for(const x of ['chris','nick'])for(const k of ['original','response'])if(!S.posts.some(p=>p.exec===x&&p.kind===k&&inWeek(p,m))){await api.savePost({exec:x,kind:k,planned_date:defaultDate(k,m),week:nextWeekNum(x,defaultDate(k,m)),topic:'',draft:'',status:'idea'});n++}
   renderAll();toast(n?`Added ${n} empty slots for the week of ${m.toLocaleDateString(undefined,{month:'short',day:'numeric'})}.`:'Next week is already planned.')};
@@ -432,6 +483,58 @@ $('#planBtn').onclick=async()=>{const m=postingWeek();m.setDate(m.getDate()+7);l
 async function useFind(id,x){const f=S.finds.find(q=>q.id===id);if(!f)throw Error('That post is no longer in the list. Reload the page and try again.');
   const p=await createPost(x,'response',{source_url:f.url,source_author:f.author_name,source_text:f.text,topic:'Response to '+(f.author_name||''),status:'drafting',find_id:f.id});
   if(p){try{await api.updateFind(id,{state:'used',post_id:p.id})}catch(e){}renderFinds()}}
+
+/* ---------------- emoji ---------------- */
+const EMO=['👇','👉','✅','💡','🚀','🔐','🛡️','🤖','🎯','📌','1️⃣','2️⃣','3️⃣'];
+const EMO_MORE=['4️⃣','5️⃣','➡️','❌','⚠️','🚨','🔒','🧠','📈','📉','🔥','💬','📣','🙌','👏','🤝','💪','✨','🔍','🧩','⏱️','📚','🎓','💼','🌐','👀','🤔','💥','🏆','⭐','📊','🗓️','🔑','🕵️','💻','☁️','🎉','🙏','😅','😬'];
+function renderEmo(){$$('.emo').forEach(b=>{b.innerHTML=EMO.map(e=>`<button type="button" data-emo="${e}" aria-label="Insert ${e}">${e}</button>`).join('')+'<span class="all">'+EMO_MORE.map(e=>`<button type="button" data-emo="${e}" aria-label="Insert ${e}">${e}</button>`).join('')+'</span><button type="button" class="more" data-emomore>More</button>'})}
+renderEmo();
+document.addEventListener('click',e=>{const b=e.target.closest('[data-emo],[data-emomore]');if(!b)return;const box=b.closest('.emo');
+  if(b.dataset.emomore!==undefined){box.classList.toggle('open');b.textContent=box.classList.contains('open')?'Fewer':'More';return}
+  const ta=$('#'+box.dataset.for);if(ta.disabled)return;const st=ta.selectionStart??ta.value.length,en=ta.selectionEnd??st;ta.setRangeText(b.dataset.emo,st,en,'end');ta.focus();ta.dispatchEvent(new Event('input',{bubbles:true}))});
+
+/* ---------------- images ---------------- */
+const IMG_OK=['image/png','image/jpeg','image/gif','image/webp'];
+let imgShown;
+function checkImg(f){if(!IMG_OK.includes(f.type))throw Error('Use a PNG, JPG, GIF or WebP image.');if(f.size>10*1024*1024)throw Error('That image is over 10 MB.');}
+async function drawImg(box,src,can,{pick,remove}){if(box.id==='pImg')imgShown=src;
+  const url=src?(src.startsWith('blob:')?src:await api.imageUrl(src)):'';
+  box.innerHTML=(url?`<img src="${esc(url)}" alt="Image for this post">`:'')+
+   (can?`<label class="btn">${url?'Replace image':'Add image'}<input type="file" accept="${IMG_OK.join(',')}"></label>`:'')+
+   (url&&can?'<button type="button" data-rmimg>Remove image</button>':'')+
+   (url?`<a href="${esc(url)}" target="_blank" rel="noopener" download>Open full size</a>`:'')+
+   (!url&&!can?'':'');
+  const inp=box.querySelector('input');if(inp)inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{checkImg(f);await pick(f)}catch(e){toast(e.message)}};
+  const rm=box.querySelector('[data-rmimg]');if(rm)rm.onclick=async()=>{try{await remove()}catch(e){toast(e.message)}}}
+async function setPostImage(p,file){const old=p.image_path;let path=null;
+  if(file){toast('Uploading image…');path=await api.uploadImage(p.id,file)}
+  await api.savePost({id:p.id,image_path:path});if(old)api.removeImage(old).catch(()=>{});
+  cur=S.posts.find(x=>x.id===p.id)||cur;cur.image_path=path;drawImg($('#pImg'),path,canWrite(),{pick:f=>setPostImage(cur,f),remove:()=>setPostImage(cur,null)});toast(file?'Image added':'Image removed')}
+
+/* ---------------- original composer ---------------- */
+let cx='chris',cFile=null,cDateTouched=false;
+const LS='desk-composer';
+function composerDefaults(){if(!cDateTouched)$('#cDate').value=openSlot(cx,'original');$('#cCount').textContent=`${$('#cDraft').value.length} / 3,000 characters`;
+  drawImg($('#cImg'),cFile?URL.createObjectURL(cFile):'',true,{pick:f=>{cFile=f;composerDefaults()},remove:()=>{cFile=null;composerDefaults()}});renderOriginals()}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({cx,topic:$('#cTopic').value,draft:$('#cDraft').value}))}catch(e){}}
+try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){cx=d.cx||'chris';$('#cTopic').value=d.topic||'';$('#cDraft').value=d.draft||''}}catch(e){}
+$$('#cExec button').forEach(b=>b.classList.toggle('on',b.dataset.x===cx));
+$('#cExec').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cx=b.dataset.x;$$('#cExec button').forEach(x=>x.classList.toggle('on',x===b));saveLocal();composerDefaults()});
+$('#cDate').addEventListener('input',()=>{cDateTouched=true});
+['cTopic','cDraft'].forEach(i=>$('#'+i).addEventListener('input',()=>{saveLocal();$('#cCount').textContent=`${$('#cDraft').value.length} / 3,000 characters`}));
+async function saveComposer(open){const topic=$('#cTopic').value.trim(),draft=$('#cDraft').value;
+  if(!topic&&!draft.trim())return toast('Add a topic or some text first.');
+  const btns=[$('#cSave'),$('#cSaveOpen')];btns.forEach(b=>b.disabled=true);
+  try{const p=await createPost(cx,'original',{topic,draft,planned_date:$('#cDate').value||undefined,status:draft.trim()?'drafting':'idea'},undefined,true);
+    if(!p)return;
+    if(cFile){try{const path=await api.uploadImage(p.id,cFile);await api.savePost({id:p.id,image_path:path})}catch(e){toast('Saved, but the image did not upload: '+e.message)}}
+    $('#cTopic').value='';$('#cDraft').value='';cFile=null;cDateTouched=false;saveLocal();composerDefaults();
+    $('#cMsg').textContent=`Saved: ${headTitle(p)}`;
+    if(open)location.hash='post-'+p.id;else toast('Draft saved')}
+  finally{btns.forEach(b=>b.disabled=false)}}
+$('#cSave').onclick=()=>saveComposer(false);$('#cSaveOpen').onclick=()=>saveComposer(true);
+function renderOriginals(){const ps=visible().filter(p=>p.kind==='original'&&['idea','drafting','changes_requested','in_review','approved'].includes(p.status)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
+  $('#origList').innerHTML=ps.length?`<h3>Original posts in progress</h3>${ps.map(rowHtml).join('')}`:''}
 
 /* ---------------- post drawer ---------------- */
 let saveT=null,dirty={};
@@ -444,6 +547,9 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
   $('#pSrc').style.display=p.kind==='response'?'':'none';
   const u=safeUrl(p.source_url);$('#pOpen').style.display=u?'':'none';if(u)$('#pOpen').href=u;
   $('#pCount').textContent=`${(p.draft||'').length} / 3,000 characters`;
+  const du=safeUrl(p.doc_url);$('#pDocLink').hidden=!du;if(du)$('#pDocLink').href=du;
+  $('#pDocWait').hidden=!!du||!!p.legacy_doc||DEMO||!(p.draft||'').trim();
+  if(full||(p.image_path||null)!==(imgShown||null))drawImg($('#pImg'),p.image_path,w,{pick:f=>setPostImage(p,f),remove:()=>setPostImage(p,null)});
   $('#pLegacy').innerHTML=p.legacy_doc&&p.legacy_doc!=='Link'?`Older draft: <a href="https://drive.google.com/drive/search?q=${encodeURIComponent('"'+p.legacy_doc+'"')}" target="_blank" rel="noopener">${esc(p.legacy_doc)}</a> in Google Drive`:'';
   $('#pSteps').innerHTML=STATUSES.map(([k,l])=>`<button type="button" class="${p.status===k?'on':''}" data-st="${k}" ${w?'':'disabled'}>${esc(l)}</button>`).join('');
   $('#pReview').innerHTML=p.status==='in_review'&&canApprove(p)?`<div class="review"><strong>${me.role==='approver'?'Ready for your approval':'Waiting on '+esc(FIRST[p.exec])}</strong><p class="small muted" style="margin:4px 0 10px">Read the draft below${p.kind==='response'?' and the post it responds to':''}, then approve it or send it back with a note.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-rev="approve">Approve</button><button data-rev="changes">Request changes</button></div></div>`:
@@ -502,7 +608,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal').classList.contains('on'))$('#modal').classList.remove('on');else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderHistory();if(me.role==='admin')renderTeam();
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
 
 /* ---------------- start ---------------- */
