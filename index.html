@@ -136,10 +136,15 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 <style>
 .board{display:flex;gap:12px;padding-bottom:8px;align-items:stretch}
 .board .col{flex:1 1 0}
-.board .col.empty{flex:0 0 116px}
-.board .col.empty h4{flex-direction:column;gap:4px}
-@media(max-width:1000px){.board{flex-wrap:wrap}.board .col,.board .col.empty{flex:1 1 calc(33% - 12px);min-width:200px}}
-@media(max-width:640px){.board .col,.board .col.empty{flex-basis:100%}}
+.board .col.empty{flex:0 0 auto;display:flex;padding:0;background:none;min-height:200px;border:0;text-align:start;color:inherit}
+.col.empty .eb{width:40px;background:var(--c);border-radius:12px 0 0 12px;display:flex;align-items:center;justify-content:center}
+.col.empty .es{width:24px;background:light-dark(#4a4d5c,#2b2e44);border-radius:0 12px 12px 0;display:flex;align-items:center;justify-content:center}
+.col.empty .eb span,.col.empty .es span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+.col.empty .eb span{color:var(--bg);font-size:14px;font-weight:600;letter-spacing:.01em}
+.col.empty .es span{color:light-dark(#eceef6,#a3a7bd);font-size:12px}
+@media(max-width:1000px){.board{flex-wrap:wrap}.board .col{flex:1 1 calc(33% - 12px);min-width:200px}
+  .board .col.empty{flex:1 1 100%;min-height:0}.col.empty .eb{flex:1;width:auto;height:42px;justify-content:start;padding-inline:14px}.col.empty .es{width:auto;padding-inline:14px}
+  .col.empty .eb span,.col.empty .es span{writing-mode:horizontal-tb;transform:none}}
 .col{background:var(--panel);border-radius:12px;padding:10px;min-height:200px}
 .col h4{margin:4px 6px 10px;font-size:13px;display:flex;justify-content:space-between;align-items:start;gap:8px}
 .col h4 .chip{white-space:normal}
@@ -594,7 +599,8 @@ function renderBoard(){
   const cols=['idea','drafting','changes_requested','in_review','approved','scheduled'];
   $$('[data-new]').forEach(b=>b.hidden=!canWrite());
   $('#board').innerHTML=cols.map(s=>{const ps=visible().filter(p=>p.status===s).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
-    return `<div class="col${ps.length?'':' empty'}"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card x-${esc(p.exec)}" data-open="${esc(p.id)}"><div class="meta">${xchip(p.exec)}<span class="muted small">${p.kind==='response'?'Response':'Original'} · ${esc(fmt(p.planned_date))}</span></div><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
+    if(!ps.length)return `<div class="col empty" style="--c:var(--st-${s})" role="group" aria-label="${esc(SL[s])}: empty"><div class="eb"><span>${esc(SL[s])}</span></div><div class="es"><span>Empty</span></div></div>`;
+    return `<div class="col"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card x-${esc(p.exec)}" data-open="${esc(p.id)}"><div class="meta">${xchip(p.exec)}<span class="muted small">${p.kind==='response'?'Response':'Original'} · ${esc(fmt(p.planned_date))}</span></div><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
 }
 
 /* ---------------- finds ---------------- */
