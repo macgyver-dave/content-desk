@@ -429,7 +429,7 @@ $('#planBtn').onclick=async()=>{const m=postingWeek();m.setDate(m.getDate()+7);l
   for(const x of ['chris','nick'])for(const k of ['original','response'])if(!S.posts.some(p=>p.exec===x&&p.kind===k&&inWeek(p,m))){await api.savePost({exec:x,kind:k,planned_date:defaultDate(k,m),week:nextWeekNum(x,defaultDate(k,m)),topic:'',draft:'',status:'idea'});n++}
   renderAll();toast(n?`Added ${n} empty slots for the week of ${m.toLocaleDateString(undefined,{month:'short',day:'numeric'})}.`:'Next week is already planned.')};
 
-async function useFind(id,x){const f=S.finds.find(q=>q.id===id);
+async function useFind(id,x){const f=S.finds.find(q=>q.id===id);if(!f)throw Error('That post is no longer in the list. Reload the page and try again.');
   const p=await createPost(x,'response',{source_url:f.url,source_author:f.author_name,source_text:f.text,topic:'Response to '+(f.author_name||''),status:'drafting',find_id:f.id});
   if(p){try{await api.updateFind(id,{state:'used',post_id:p.id})}catch(e){}renderFinds()}}
 
@@ -484,8 +484,8 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-open
   try{
   if(d.open){const p=S.posts.find(x=>String(x.id)===d.open);if(p)openPost(p)}
   else if(d.add){const [x,k]=d.add.split(':');createPost(x,k)}
-  else if(d.use){const [id,x]=d.use.split(':');useFind(id,x)}
-  else if(d.fs){const [id,s]=d.fs.split(':');await api.updateFind(id,{state:s});renderFinds();nav()}
+  else if(d.use){const i=d.use.lastIndexOf(':');await useFind(d.use.slice(0,i),d.use.slice(i+1))}
+  else if(d.fs){const i=d.fs.lastIndexOf(':');await api.updateFind(d.fs.slice(0,i),{state:d.fs.slice(i+1)});renderFinds();nav()}
   else if(d.more!==undefined)t.classList.toggle('open');
   else if(d.st){if(d.st==='approved'&&!canApprove(cur))return toast('Only '+FIRST[cur.exec]+' can approve this.');edit('status',d.st)}
   else if(d.rev){const dec=d.rev;openModal(dec==='approve'?'Approve this post?':'What should change?',dec==='approve'?'Add an optional note for the writer.':'Your note goes to the writer and the post moves back to drafting.','',[{label:dec==='approve'?'Approve':'Send back',pri:true,fn:async note=>{await api.review(cur.id,dec,note);refreshDrawer(true);loadNotes();renderAll();toast(dec==='approve'?'Approved':'Sent back to the writer')}}])}
