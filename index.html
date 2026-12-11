@@ -134,17 +134,10 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 </section>
 
 <style>
-.board{display:flex;gap:12px;padding-bottom:8px;align-items:stretch}
-.board .col{flex:1 1 0}
-.board .col.empty{flex:0 0 auto;display:flex;padding:0;background:none;min-height:200px;border:0;text-align:start;color:inherit}
-.col.empty .eb{width:40px;background:var(--c);border-radius:12px 0 0 12px;display:flex;align-items:center;justify-content:center}
-.col.empty .es{width:24px;background:light-dark(#4a4d5c,#2b2e44);border-radius:0 12px 12px 0;display:flex;align-items:center;justify-content:center}
-.col.empty .eb span,.col.empty .es span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
-.col.empty .eb span{color:var(--bg);font-size:14px;font-weight:600;letter-spacing:.01em}
-.col.empty .es span{color:light-dark(#eceef6,#a3a7bd);font-size:12px}
-@media(max-width:1000px){.board{flex-wrap:wrap}.board .col{flex:1 1 calc(33% - 12px);min-width:200px}
-  .board .col.empty{flex:1 1 100%;min-height:0}.col.empty .eb{flex:1;width:auto;height:42px;justify-content:start;padding-inline:14px}.col.empty .es{width:auto;padding-inline:14px}
-  .col.empty .eb span,.col.empty .es span{writing-mode:horizontal-tb;transform:none}}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+.board.can-drag{cursor:grab}
+.board.dragging{cursor:grabbing;user-select:none}
+.board.dragging .card{cursor:grabbing}
 .col{background:var(--panel);border-radius:12px;padding:10px;min-height:200px}
 .col h4{margin:4px 6px 10px;font-size:13px;display:flex;justify-content:space-between;align-items:start;gap:8px}
 .col h4 .chip{white-space:normal}
@@ -595,11 +588,17 @@ const xchip=(x,pre='')=>`<span class="xchip x-${esc(x)}">${esc(pre+FIRST[x])}</s
 const rowHtml=(p,od)=>{const w=waitingSince(p);return `<div class="row x-${esc(p.exec)}${od?' od':''}" data-open="${esc(p.id)}">${xchip(p.exec)}<span class="t">${esc(headTitle(p))}</span>${p.status==='in_review'&&w?`<span class="small ${od?'late':'muted'}">${p.last_reminded_at?'Reminded':'Sent'} ${esc(daysAgo(w))}</span>`:''}<span class="muted small">${esc(fmt(p.planned_date))}</span>${chip(p.status)}${od&&canWrite()?`<button class="remind" data-remind="${esc(p.id)}">Remind ${esc(FIRST[p.exec])}</button>`:''}</div>`};
 
 /* ---------------- pipeline ---------------- */
+{const bd=$('#board');let sx=0,sl=0,down=false,moved=false;
+  const fit=()=>bd.classList.toggle('can-drag',bd.scrollWidth>bd.clientWidth+1);new ResizeObserver(fit).observe(bd);
+  bd.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!bd.classList.contains('can-drag'))return;down=true;moved=false;sx=e.clientX;sl=bd.scrollLeft;e.preventDefault()});
+  addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx;if(!moved&&Math.abs(dx)>5){moved=true;bd.classList.add('dragging')}if(moved)bd.scrollLeft=sl-dx});
+  addEventListener('pointerup',()=>{if(!down)return;down=false;bd.classList.remove('dragging');setTimeout(()=>{moved=false},0)});
+  bd.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault()}},true);
+  window.fitBoard=fit}
 function renderBoard(){
   const cols=['idea','drafting','changes_requested','in_review','approved','scheduled'];
   $$('[data-new]').forEach(b=>b.hidden=!canWrite());
   $('#board').innerHTML=cols.map(s=>{const ps=visible().filter(p=>p.status===s).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
-    if(!ps.length)return `<div class="col empty" style="--c:var(--st-${s})" role="group" aria-label="${esc(SL[s])}: empty"><div class="eb"><span>${esc(SL[s])}</span></div><div class="es"><span>Empty</span></div></div>`;
     return `<div class="col"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card x-${esc(p.exec)}" data-open="${esc(p.id)}"><div class="meta">${xchip(p.exec)}<span class="muted small">${p.kind==='response'?'Response':'Original'} · ${esc(fmt(p.planned_date))}</span></div><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
 }
 
