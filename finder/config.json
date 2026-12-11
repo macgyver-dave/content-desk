@@ -1,0 +1,223 @@
+{
+  "_help": "Edit this file to change what the finder looks for. Each search keyword costs credits, so keep about 6 per exec. Changes take effect on the next run.",
+  "apify_actor": "data_pool~linkedin-post-scraper",
+  "posts_per_keyword": 25,
+  "date_window": "week",
+  "max_spend_per_run_usd": 0.5,
+  "min_reactions": 50,
+  "min_comments": 2,
+  "execs": {
+    "chris": {
+      "search_keywords": [
+        "AI security",
+        "AI governance",
+        "agentic AI security",
+        "CISO",
+        "security culture",
+        "cybersecurity workforce"
+      ],
+      "topics": {
+        "AI security": [
+          "ai security",
+          "securing ai",
+          "ai threats",
+          "ai-driven attack",
+          "ai-powered attack",
+          "prompt injection",
+          "deepfake",
+          "model security",
+          "llm security"
+        ],
+        "AI agents": [
+          "ai agent",
+          "agentic",
+          "autonomous agent",
+          "mcp"
+        ],
+        "AI governance": [
+          "ai governance",
+          "nist ai rmf",
+          "ai rmf",
+          "eu ai act",
+          "iso 42001",
+          "responsible ai",
+          "shadow ai",
+          "ai policy",
+          "ai risk"
+        ],
+        "SOC": [
+          "soc ",
+          "security operations",
+          "soc analyst",
+          "alert fatigue",
+          "detection and response",
+          "incident response"
+        ],
+        "Board and execs": [
+          "board",
+          "ciso",
+          "executive",
+          "c-suite",
+          "business risk",
+          "cyber risk"
+        ],
+        "Security culture": [
+          "security culture",
+          "awareness training",
+          "phishing",
+          "human risk",
+          "insider threat",
+          "security awareness"
+        ],
+        "Team and skills": [
+          "upskill",
+          "reskill",
+          "skills gap",
+          "security team",
+          "talent",
+          "retention",
+          "burnout",
+          "training"
+        ],
+        "Breaches and resilience": [
+          "breach",
+          "ransomware",
+          "supply chain",
+          "resilience",
+          "zero trust",
+          "vulnerability",
+          "zero-day"
+        ]
+      }
+    },
+    "nick": {
+      "search_keywords": [
+        "cybersecurity career",
+        "cybersecurity jobs",
+        "cybersecurity skills gap",
+        "cybersecurity certification",
+        "entry level cybersecurity",
+        "AI cybersecurity jobs"
+      ],
+      "topics": {
+        "Careers": [
+          "cybersecurity career",
+          "career in cyber",
+          "career change",
+          "career switch",
+          "breaking into",
+          "get into cyber",
+          "first role",
+          "first job"
+        ],
+        "Jobs and hiring": [
+          "entry-level",
+          "entry level",
+          "junior",
+          "hiring manager",
+          "job market",
+          "interview",
+          "resume",
+          "recruiter"
+        ],
+        "Skills gap": [
+          "skills gap",
+          "talent shortage",
+          "workforce gap",
+          "in-demand skills",
+          "skills"
+        ],
+        "Certifications": [
+          "certification",
+          "cert ",
+          "comptia",
+          "security+",
+          "cissp",
+          "oscp",
+          "ceh",
+          "cysa",
+          "secai"
+        ],
+        "Hands-on learning": [
+          "home lab",
+          "labs",
+          "homelab",
+          "ctf",
+          "portfolio",
+          "hands-on",
+          "github"
+        ],
+        "AI and jobs": [
+          "ai will replace",
+          "replace jobs",
+          "ai jobs",
+          "ai skills",
+          "ai literacy",
+          "learn ai"
+        ],
+        "GRC and compliance": [
+          "grc",
+          "compliance",
+          "governance",
+          "regulation",
+          "cmmc",
+          "audit"
+        ],
+        "Red teaming": [
+          "red team",
+          "pentest",
+          "penetration test",
+          "ethical hack",
+          "offensive security"
+        ]
+      }
+    }
+  },
+  "exclude": {
+    "competitors": [
+      "SANS",
+      "Hack The Box",
+      "HackTheBox",
+      "TryHackMe",
+      "INE",
+      "Pluralsight",
+      "Coursera",
+      "Udemy",
+      "Infosec Institute",
+      "KnowBe4"
+    ],
+    "promo_words": [
+      "enroll",
+      "register",
+      "sign up",
+      "discount",
+      "% off",
+      "promo",
+      "coupon",
+      "free trial",
+      "our course",
+      "our new course",
+      "our training",
+      "link in comments",
+      "webinar"
+    ],
+    "job_ad_phrases": [
+      "we're hiring",
+      "we are hiring",
+      "#hiring",
+      "now hiring",
+      "apply now",
+      "apply here",
+      "job opening",
+      "open role",
+      "open position",
+      "join our team",
+      "job alert",
+      "dm me your resume",
+      "send your cv",
+      "looking to hire",
+      "#opentowork"
+    ],
+    "english_only": true
+  }
+}
