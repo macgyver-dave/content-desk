@@ -196,8 +196,10 @@ def save(rows, url, key):
     if not rows:
         return
     endpoint = url.rstrip("/") + "/rest/v1/finds?on_conflict=id"
-    http("POST", endpoint, rows, {"apikey": key, "Authorization": f"Bearer {key}",
-                                  "Prefer": "resolution=ignore-duplicates,return=minimal"})
+    headers = {"apikey": key, "Prefer": "resolution=ignore-duplicates,return=minimal"}
+    if not key.startswith("sb_"):  # legacy service_role keys also go in the Authorization header
+        headers["Authorization"] = f"Bearer {key}"
+    http("POST", endpoint, rows, headers)
 
 
 def main():
