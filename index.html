@@ -42,13 +42,14 @@ label{display:block;font-size:13px;color:var(--soft);margin:0 0 4px}
 <body>
 
 <style>
-header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:5}
+header .seg{background:var(--bg)}
 .bar{max-width:1240px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
 .brand{display:flex;align-items:baseline;gap:10px;margin-inline-end:auto}
 .brand h1{font-size:24px}
 nav{display:flex;gap:4px;overflow-x:auto}
 nav a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--soft);font-weight:500;white-space:nowrap}
-nav a.on{background:var(--panel);color:var(--ink)}
+nav a.on{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}
 .who{display:flex;gap:8px;align-items:center;font-size:13px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px}
@@ -71,8 +72,7 @@ nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:
 
 <style>
 main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
-main.wide{max-width:none}
-main.wide #v-pipeline>.head{max-width:1208px;margin-inline:auto}
+
 .view{display:none}.view.on{display:block}
 .head{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin-bottom:16px}
 .head h2{font-size:34px}
@@ -121,9 +121,12 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 </section>
 
 <style>
-.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding-bottom:8px}
-@media(max-width:1100px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:640px){.board{grid-template-columns:minmax(0,1fr)}}
+.board{display:flex;gap:12px;padding-bottom:8px;align-items:stretch}
+.board .col{flex:1 1 0}
+.board .col.empty{flex:0 0 116px}
+.board .col.empty h4{flex-direction:column;gap:4px}
+@media(max-width:1000px){.board{flex-wrap:wrap}.board .col,.board .col.empty{flex:1 1 calc(33% - 12px);min-width:200px}}
+@media(max-width:640px){.board .col,.board .col.empty{flex-basis:100%}}
 .col{background:var(--panel);border-radius:12px;padding:10px;min-height:200px}
 .col h4{margin:4px 6px 10px;font-size:13px;display:flex;justify-content:space-between;align-items:start;gap:8px}
 .col h4 .chip{white-space:normal}
@@ -211,6 +214,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12px;color:var(--soft);font-weight:600}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
+table.team td{vertical-align:middle}
+table.team td:last-child,table.team th:last-child{text-align:end;width:110px}
+table.team td:last-child button{min-height:34px;padding:4px 12px;border-radius:99px}
+table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14px;color:var(--soft)}
 .pager{display:flex;gap:8px;align-items:center;justify-content:end;margin-top:12px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
 </style>
@@ -255,7 +262,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
   </section>
   <section id="teamSec">
   <h3>Team</h3><p class="muted small" style="margin:0 0 12px">Only people listed here can sign in. Approvers can approve or send back their own posts; viewers can read everything.</p>
-  <table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Approves for</th><th></th></tr></thead><tbody id="tBody"></tbody></table>
+  <table class="stack team"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Approves for</th><th></th></tr></thead><tbody id="tBody"></tbody></table>
   <form id="tForm" class="ftools" style="margin-top:16px">
     <div><label for="tName">Name</label><input id="tName" required></div>
     <div><label for="tEmail">Email</label><input id="tEmail" type="email" required></div>
@@ -263,6 +270,20 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
     <div><label for="tExec">Approves for</label><select id="tExec"><option value="">—</option><option value="chris">Chris</option><option value="nick">Nick</option></select></div>
     <button class="pri">Add person</button>
   </form>
+  </section>
+  <style>
+  .tplw{border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;display:grid;gap:10px}
+  .tplw h4{margin:0;font-size:16px}
+  .tplw textarea{min-height:230px;font-size:14px;line-height:1.5}
+  .phs{display:flex;flex-wrap:wrap;gap:6px}
+  .phs button{min-height:30px;padding:2px 10px;font-size:12px;border-radius:99px;background:var(--panel)}
+  .tprev{white-space:pre-wrap;background:var(--panel);border-radius:10px;padding:12px 14px;font:inherit;font-size:14px;margin:6px 0 0}
+  .tplw .row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  </style>
+  <section id="mailSec">
+    <h3>Approval emails</h3>
+    <p class="muted small" style="margin:0">What Chris and Nick get when you send a post for approval or remind them. Click a placeholder to insert it where your cursor is; it's filled in for each post.</p>
+    <div id="tplList"></div>
   </section>
   <section>
     <h3>Account</h3>
@@ -339,7 +360,7 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
 <div id="drawer"><div class="shade" data-close></div><div class="pane" role="dialog" aria-modal="true" aria-labelledby="pTitle">
   <div class="ptop"><div><div id="pWho" style="margin-bottom:8px"></div><h2 id="pTitle"></h2><div class="doc"><span id="pDoc"></span><button id="pCopyTitle" type="button">Copy title</button><a id="pDocLink" target="_blank" rel="noopener" hidden>Open Google Doc</a><span id="pDocWait" hidden>Google Doc on its way (about 5 min)</span><span class="saved" id="pSaved"></span></div></div><button class="ghost" data-close aria-label="Close">Close</button></div>
   <div class="stepper" id="pSteps"></div>
-  <div id="pReview"></div>
+  <div id="pReview"></div><div id="pMail" class="small"></div>
   <div class="grid">
     <div><label for="pExec">Exec</label><select id="pExec"><option value="chris">Chris Murphy</option><option value="nick">Nick Misner</option></select></div>
     <div><label for="pKind">Type</label><select id="pKind"><option value="original">Original thought</option><option value="response">Response / repost</option></select></div>
@@ -363,7 +384,7 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
   <div class="notes"><h3 style="font-size:20px">Notes and review history</h3><div id="pNotes"></div>
     <form id="noteForm" style="display:flex;gap:8px;margin-top:10px"><input id="noteIn" placeholder="Add a note"><button>Add</button></form></div>
 </div></div>
-<div id="modal"><div class="box" role="dialog" aria-modal="true"><h3 id="mTitle" style="font-size:22px"></h3><p class="muted small" id="mSub"></p><textarea id="mText"></textarea><div style="display:flex;gap:8px;justify-content:end;flex-wrap:wrap" id="mBtns"></div></div></div>
+<div id="modal"><div class="box" role="dialog" aria-modal="true"><h3 id="mTitle" style="font-size:22px"></h3><p class="muted small" id="mSub"></p><div id="mSubjWrap" hidden><label for="mSubj">Subject</label><input id="mSubj"></div><textarea id="mText" aria-label="Message"></textarea><div style="display:flex;gap:8px;justify-content:end;flex-wrap:wrap" id="mBtns"></div></div></div>
 <div id="toast" role="status"></div>
 
 <script src="config.js"></script>
@@ -395,7 +416,7 @@ const appLink=id=>location.href.split('#')[0]+'#post-'+id;
 const CFG={...(window.TRACKER_CONFIG||{})};CFG.supabaseUrl=String(CFG.supabaseUrl||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'');CFG.supabaseAnonKey=String(CFG.supabaseAnonKey||'').trim();
 const DEMO=!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
 let sb=null, me={email:'',name:'',role:null,exec:null};
-const S={posts:[],finds:[],members:[],notes:{}};
+const S={posts:[],finds:[],members:[],notes:{},settings:{},outbox:[]};
 
 const api=DEMO?{
   async init(){
@@ -404,6 +425,7 @@ const api=DEMO?{
     let n=0;S.posts=d.posts.map(p=>({id:'p'+(++n),draft:'',...p}));S.finds=d.finds||[];
     S.members=[{email:'you@macgyvermarketing.com',name:'You',role:'admin',exec:null},{email:'chris@cybrary.it',name:'Chris Murphy',role:'approver',exec:'chris'},{email:'nick@cybrary.it',name:'Nick Misner',role:'approver',exec:'nick'},{email:'colleague@macgyvermarketing.com',name:'MacGyver colleague',role:'viewer',exec:null}];
     S.notes={};for(const p of S.posts)if(p._notes){S.notes[p.id]=p._notes;delete p._notes}
+    S.settings={};S.outbox=[];
     this.setRole('admin');return true;
   },
   setRole(r){const m={admin:S.members[0],chris:S.members[1],nick:S.members[2],viewer:S.members[3]}[r];me={...m}},
@@ -416,6 +438,9 @@ const api=DEMO?{
   async saveMember(m){const i=S.members.findIndex(x=>x.email===m.email);i<0?S.members.push(m):S.members[i]=m},
   async deleteMember(e){S.members=S.members.filter(m=>m.email!==e)},
   imgs:{},
+  async queueEmail(r){S.outbox.unshift({...r,id:S.outbox.length+1,created_at:new Date().toISOString(),sent_at:new Date().toISOString()})},
+  async outbox(id){return S.outbox.filter(r=>r.post_id===id)},
+  async saveSetting(k,v){S.settings[k]=v},
   async uploadImage(id,file){const path=`${id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,'_')}`;this.imgs[path]=URL.createObjectURL(file);return path},
   async imageUrl(path){return this.imgs[path]||''},
   async removeImage(path){delete this.imgs[path]},
@@ -438,6 +463,7 @@ const api=DEMO?{
     const since=new Date(Date.now()-60*864e5).toISOString();
     const {data:f}=await sb.from('finds').select('*').or(`found_at.gte.${since},state.eq.saved`).order('found_at',{ascending:false}).limit(1000);
     S.finds=f||[];
+    const {data:st}=await sb.from('app_settings').select('*');S.settings=Object.fromEntries((st||[]).map(r=>[r.key,r.value]));
   },
   async savePost(p){const row={...p};delete row.created_at;delete row.updated_at;delete row.updated_by;
     const q=row.id?sb.from('posts').update(row).eq('id',row.id):sb.from('posts').insert(row);
@@ -452,11 +478,14 @@ const api=DEMO?{
   async saveMember(m){const {error}=await sb.from('members').upsert({...m,email:m.email.toLowerCase()});if(error)throw error;const {data}=await sb.from('members').select('*');S.members=data},
   async deleteMember(e){const {error}=await sb.from('members').delete().eq('email',e);if(error)throw error;S.members=S.members.filter(m=>m.email!==e)},
   urls:{},
+  async queueEmail(r){const {error}=await sb.from('email_outbox').insert({...r,created_by:me.email});if(error)throw Error(/email_outbox/.test(error.message)?'Email isn\'t set up yet: run update_4.sql in Supabase.':error.message)},
+  async outbox(id){const {data}=await sb.from('email_outbox').select('*').eq('post_id',id).order('id',{ascending:false}).limit(5);return data||[]},
+  async saveSetting(k,v){const {error}=await sb.from('app_settings').upsert({key:k,value:v,updated_at:new Date().toISOString(),updated_by:me.email});if(error)throw error;S.settings[k]=v},
   async uploadImage(id,file){const path=`${id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,'_')}`;const {error}=await sb.storage.from('post-images').upload(path,file,{contentType:file.type});if(error)throw error;return path},
   async imageUrl(path){const c=this.urls[path];if(c&&c.exp>Date.now())return c.url;const {data,error}=await sb.storage.from('post-images').createSignedUrl(path,3600);if(error)return '';this.urls[path]={url:data.signedUrl,exp:Date.now()+3e6};return data.signedUrl},
   async removeImage(path){await sb.storage.from('post-images').remove([path])},
   live(){let t;const re=()=>{clearTimeout(t);t=setTimeout(async()=>{await this.load();renderAll();if(cur)refreshDrawer()},600)};
-    sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).subscribe()}
+    sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).on('postgres_changes',{event:'*',schema:'public',table:'email_outbox'},()=>{if(cur)loadMail()}).subscribe()}
 };
 const canWrite=()=>me.role==='admin'||me.role==='writer';
 const canApprove=p=>me.role==='approver'&&me.exec===p.exec;
@@ -487,7 +516,7 @@ function route(){
   if(h==='team')h='settings';
   show(VIEWS.some(([k])=>k===h)?h:'week');
 }
-function show(v){$('#app').classList.toggle('wide',v==='pipeline');$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
 addEventListener('hashchange',route);
 $('#execSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;execF=b.dataset.x;$$('#execSeg button').forEach(x=>x.classList.toggle('on',x===b));renderAll()});
 
@@ -526,7 +555,7 @@ function renderBoard(){
   const cols=['idea','drafting','changes_requested','in_review','approved','scheduled'];
   $$('[data-new]').forEach(b=>b.hidden=!canWrite());
   $('#board').innerHTML=cols.map(s=>{const ps=visible().filter(p=>p.status===s).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
-    return `<div class="col"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card x-${esc(p.exec)}" data-open="${esc(p.id)}"><div class="meta">${xchip(p.exec)}<span class="muted small">${p.kind==='response'?'Response':'Original'} · ${esc(fmt(p.planned_date))}</span></div><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
+    return `<div class="col${ps.length?'':' empty'}"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card x-${esc(p.exec)}" data-open="${esc(p.id)}"><div class="meta">${xchip(p.exec)}<span class="muted small">${p.kind==='response'?'Response':'Original'} · ${esc(fmt(p.planned_date))}</span></div><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
 }
 
 /* ---------------- finds ---------------- */
@@ -566,7 +595,7 @@ $('#csvDl').onclick=()=>{const c=v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,
 
 /* ---------------- team ---------------- */
 const ROLE={admin:'Admin',writer:'Writer',approver:'Approver',viewer:'Viewer'};
-function renderTeam(){$('#tBody').innerHTML=S.members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(ROLE[m.role])}</td><td>${esc(m.exec?FIRST[m.exec]:'')}</td><td>${m.email!==me.email?`<button class="ghost" data-delm="${esc(m.email)}">Remove</button>`:'<span class="muted small">You</span>'}</td></tr>`).join('')}
+function renderTeam(){$('#tBody').innerHTML=S.members.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(ROLE[m.role])}</td><td>${esc(m.exec?FIRST[m.exec]:'')}</td><td>${m.email!==me.email?`<button class="ghost" data-delm="${esc(m.email)}">Remove</button>`:'<span class="you">You</span>'}</td></tr>`).join('')}
 $('#tForm').addEventListener('submit',async e=>{e.preventDefault();const m={name:$('#tName').value.trim(),email:$('#tEmail').value.trim().toLowerCase(),role:$('#tRole').value,exec:$('#tExec').value||null};
   if(m.role==='approver'&&!m.exec)return toast('Pick who this approver approves for.');
   try{await api.saveMember(m);e.target.reset();renderTeam();toast(`${m.name} can now sign in.`)}catch(err){toast(err.message)}});
@@ -679,6 +708,23 @@ $('#sMinR').addEventListener('change',e=>{setPref('minR',Math.max(0,+e.target.va
 $('#sMinC').addEventListener('change',e=>{setPref('minC',Math.max(0,+e.target.value||0));$('#fMinC').value=prefs.minC;renderFinds();nav()});
 applyPrefs();$('#fMin').value=prefs.minR;$('#fMinC').value=prefs.minC;
 
+/* ---------------- email templates editor ---------------- */
+const TPL_NAMES={email_request:'Approval request',email_reminder:'Reminder'};
+function samplePost(){return S.posts.find(p=>p.status==='in_review'&&p.kind==='response')||S.posts.find(p=>p.status==='in_review')||S.posts[0]||{exec:'chris',kind:'original',planned_date:iso(new Date()),topic:'Sample post',week:1,id:'sample'}}
+function renderTplEditor(){const box=$('#tplList');if(!box||box.dataset.dirty)return;
+  box.innerHTML=Object.keys(TPL_NAMES).map(k=>{const t=tpl(k);const custom=!!S.settings[k];return `<div class="tplw" data-k="${k}"><h4>${esc(TPL_NAMES[k])}${custom?'':' <span class="muted small" style="font-weight:400">(default)</span>'}</h4>
+    <div><label for="ts-${k}">Subject</label><input id="ts-${k}" class="ts" value="${esc(t.subject)}"></div>
+    <div><label for="tb-${k}">Message</label><textarea id="tb-${k}" class="tb">${esc(t.body)}</textarea></div>
+    <div class="phs">${PLACEHOLDERS.map(([n,d])=>`<button type="button" data-ph="${n}" title="${esc(d)}">{${n}}</button>`).join('')}</div>
+    <div class="row2"><button type="button" class="pri" data-tsave>Save</button><button type="button" data-treset>Reset to default</button><span class="muted small" data-tmsg></span></div>
+    <details><summary class="small">Preview with a real post</summary><pre class="tprev"></pre></details></div>`}).join('');
+  $$('.tplw').forEach(w=>{let last=w.querySelector('.tb');const prev=()=>{const p=samplePost();w.querySelector('.tprev').textContent='Subject: '+fillTpl(w.querySelector('.ts').value,p)+'\n\n'+fillTpl(w.querySelector('.tb').value,p)};prev();
+    w.querySelectorAll('.ts,.tb').forEach(f=>{f.addEventListener('focus',()=>last=f);f.addEventListener('input',()=>{box.dataset.dirty='1';w.querySelector('[data-tmsg]').textContent='Unsaved changes';prev()})});
+    w.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const k=w.dataset.k;
+      if(b.dataset.ph){const f=last,st=f.selectionStart??f.value.length;f.setRangeText('{'+b.dataset.ph+'}',st,f.selectionEnd??st,'end');f.focus();f.dispatchEvent(new Event('input'))}
+      else if(b.dataset.tsave!==undefined){try{await api.saveSetting(k,{subject:w.querySelector('.ts').value,body:w.querySelector('.tb').value});delete box.dataset.dirty;renderTplEditor();toast(TPL_NAMES[k]+' email saved')}catch(err){toast(err.message)}}
+      else if(b.dataset.treset!==undefined){w.querySelector('.ts').value=TPL_DEFAULT[k].subject;w.querySelector('.tb').value=TPL_DEFAULT[k].body;w.querySelector('.tb').dispatchEvent(new Event('input'));w.querySelector('[data-tmsg]').textContent='Reset. Click Save to keep it.'}})})}
+
 /* ---------------- emoji ---------------- */
 const EMO=['👇','👉','✅','💡','🚀','🔐','🛡️','🤖','🎯','📌','1️⃣','2️⃣','3️⃣'];
 const EMO_MORE=['4️⃣','5️⃣','➡️','❌','⚠️','🚨','🔒','🧠','📈','📉','🔥','💬','📣','🙌','👏','🤝','💪','✨','🔍','🧩','⏱️','📚','🎓','💼','🌐','👀','🤔','💥','🏆','⭐','📊','🗓️','🔑','🕵️','💻','☁️','🎉','🙏','😅','😬'];
@@ -764,7 +810,12 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
   $('#noteForm').style.display=me.role&&!p._pending?'flex':'none';
   if(p._pending)$('#pReview').innerHTML='<div class="pending"><strong>Not saved yet.</strong> Read the original below. If you start writing your response, it\'s saved as a new post. Close this window to back out; nothing is created.</div>';
 }
-async function loadNotes(){if(!cur)return;if(cur._pending){$('#pNotes').innerHTML='<p class="muted small">Notes start once the post is saved.</p>';return}const id=cur.id;const ns=await api.notes(id);if(!cur||cur.id!==id)return;
+async function loadMail(){if(!cur||cur._pending){$('#pMail').innerHTML='';return}const id=cur.id;let rows=[];try{rows=await api.outbox(id)}catch(e){}if(!cur||cur.id!==id)return;
+  const r=rows[0];if(!r){$('#pMail').innerHTML='';return}
+  const what=r.kind==='reminder'?'Reminder email':'Approval email',who=esc((r.to_name||r.to_email).split(' ')[0]);
+  const t=d=>esc(new Date(d).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
+  $('#pMail').innerHTML=r.error?`<p style="color:var(--bad);margin:0 0 10px">${what} to ${who} didn't send: ${esc(r.error)}</p>`:r.sent_at?`<p class="muted" style="margin:0 0 10px">${what} sent to ${who} on ${t(r.sent_at)}</p>`:`<p class="muted" style="margin:0 0 10px">${what} to ${who} is queued and goes out within a minute (queued ${t(r.created_at)}).</p>`}
+async function loadNotes(){loadMail();if(!cur)return;if(cur._pending){$('#pNotes').innerHTML='<p class="muted small">Notes start once the post is saved.</p>';return}const id=cur.id;const ns=await api.notes(id);if(!cur||cur.id!==id)return;
   const K={approved:'Approved',changes:'Asked for changes',sent:'Sent for approval',reminded:'Sent a reminder',note:''};
   $('#pNotes').innerHTML=ns.map(n=>`<div class="note"><div class="by">${esc((S.members.find(m=>m.email===n.author)||{}).name||n.author)} · ${esc(new Date(n.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}${K[n.kind]?' · <strong>'+esc(K[n.kind])+'</strong>':''}</div>${n.body?`<div style="white-space:pre-line">${esc(n.body)}</div>`:''}</div>`).join('')||'<p class="muted small">No notes yet.</p>'}
 function edit(k,v){if(k==='week')v=v===''?null:+v;if(['planned_date','posted_date','source_url','live_url','source_author','source_text'].includes(k)&&v==='')v=null;
@@ -793,22 +844,33 @@ for(const [id,k] of Object.entries(F))$('#'+id).addEventListener('input',e=>edit
 $('#pCopyTitle').onclick=async()=>{try{await navigator.clipboard.writeText(docTitle(cur));toast('Title copied')}catch(e){toast(docTitle(cur))}};
 $('#noteForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#noteIn').value.trim();if(!b)return;try{await api.addNote(cur.id,'note',b);$('#noteIn').value='';loadNotes()}catch(err){toast(err.message)}});
 
-function openModal(title,sub,text,btns){$('#mTitle').textContent=title;$('#mSub').textContent=sub;$('#mText').value=text;$('#mText').style.display=text===null?'none':'';
+function openModal(title,sub,text,btns,subject){$('#mTitle').textContent=title;$('#mSub').textContent=sub;$('#mText').value=text;$('#mText').style.display=text===null?'none':'';
+  $('#mSubjWrap').hidden=subject==null;$('#mSubj').value=subject||'';
   $('#mBtns').innerHTML=btns.map((b,i)=>`<button class="${b.pri?'pri':''}" data-mb="${i}">${esc(b.label)}</button>`).join('')+'<button data-mb="x">Close</button>';
-  $('#mBtns').onclick=async e=>{const i=e.target.dataset.mb;if(i===undefined)return;if(i!=='x')await btns[+i].fn($('#mText').value);$('#modal').classList.remove('on')};
+  $('#mBtns').onclick=async e=>{const i=e.target.dataset.mb;if(i===undefined)return;if(i!=='x'){try{if(await btns[+i].fn($('#mText').value,$('#mSubj').value)===false)return}catch(err){toast(err.message||String(err));return}}$('#modal').classList.remove('on')};
   $('#modal').classList.add('on');setTimeout(()=>{const t=$('#mText');(text!==null?t:$('#mBtns button')).focus({preventScroll:true});t.setSelectionRange(0,0);t.scrollTop=0},30)}
 const kindWord=p=>p.kind==='response'?'response post':'LinkedIn post';
-function approvalMsg(p){return {subject:`Approval needed: ${postTitle(p)} (${fmt(p.planned_date)})`,
-  body:`Hi ${FIRST[p.exec]},\n\nYour ${kindWord(p)} for ${fmt(p.planned_date)} is ready for your approval:\n\n${headTitle(p)}\n\nRead it and approve it (or send it back with a note) here:\n${appLink(p.id)}${p.kind==='response'&&p.source_url?`\n\nThe post it responds to:\n${p.source_url}`:''}\n\nThanks!`}}
-function reminderMsg(p){const w=waitingSince(p);return {subject:`Reminder: ${postTitle(p)} is waiting for your approval`,
-  body:`Hi ${FIRST[p.exec]},\n\nJust a quick reminder: your ${kindWord(p)} for ${fmt(p.planned_date)} is still waiting for your approval${w?` (sent ${daysAgo(w)})`:''}.\n\n${headTitle(p)}\n\nIt only takes a minute to read and approve here:\n${appLink(p.id)}\n\nThanks!`}}
-function sendModal(p,title,sub,m){const to=approverOf(p.exec);
-  openModal(title,sub+(to?` It goes to ${to.email}.`:''),m.body,[
-    {label:'Open in email',pri:true,fn:async t=>{const a=document.createElement('a');a.href=`mailto:${encodeURIComponent(to?to.email:'')}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(t)}`;a.click()}},
-    {label:'Copy message',fn:async t=>{try{await navigator.clipboard.writeText(t);toast('Copied')}catch(err){toast('Select the text and copy it')}}}])}
-async function remind(p){cur&&cur.id===p.id&&await flush();const now=new Date().toISOString();await api.savePost({id:p.id,last_reminded_at:now});await api.addNote(p.id,'reminded','');
-  const fresh=S.posts.find(x=>x.id===p.id)||p;fresh.last_reminded_at=now;renderAll();if(cur&&cur.id===p.id){refreshDrawer(false);loadNotes()}
-  sendModal(fresh,`Remind ${FIRST[p.exec]}`,'Reminder logged, and the 2-day clock starts over.',reminderMsg(fresh))}
+const TPL_DEFAULT={
+  email_request:{subject:'Approval needed: {title} ({date})',body:'Hi {first_name},\n\nYour {post_type} for {date} is ready for your approval:\n\n{week_title}\n\nRead it and approve it (or send it back with a note) here:\n{link}{original_section}\n\nThanks!'},
+  email_reminder:{subject:'Reminder: {title} is waiting for your approval',body:'Hi {first_name},\n\nJust a quick reminder: your {post_type} for {date} is still waiting for your approval (sent {waiting}).\n\n{week_title}\n\nIt only takes a minute to read and approve here:\n{link}\n\nThanks!'}};
+const PLACEHOLDERS=[['first_name','Chris or Nick'],['post_type','"LinkedIn post" or "response post"'],['date','Planned date, e.g. Dec 15'],['title','Post title'],['week_title','Week number + title'],['link','Link to the post in this app'],['original_link','Link to the LinkedIn post being responded to'],['original_section','"The post it responds to:" + link (responses only)'],['waiting','How long ago it was sent, e.g. 2 days ago']];
+const tpl=k=>({...TPL_DEFAULT[k],...(S.settings[k]||{})});
+function fillTpl(t,p){const w=waitingSince(p);const ol=p.kind==='response'&&safeUrl(p.source_url)?p.source_url:'';
+  const v={first_name:FIRST[p.exec],post_type:kindWord(p),date:fmt(p.planned_date),title:postTitle(p),week_title:headTitle(p),link:appLink(p.id),original_link:ol,original_section:ol?`\n\nThe post it responds to:\n${ol}`:'',waiting:w?daysAgo(w):'recently'};
+  return t.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)}
+const approvalMsg=p=>{const t=tpl('email_request');return {subject:fillTpl(t.subject,p),body:fillTpl(t.body,p)}};
+const reminderMsg=p=>{const t=tpl('email_reminder');return {subject:fillTpl(t.subject,p),body:fillTpl(t.body,p)}};
+function sendModal(p,title,sub,m,kind,after){const to=approverOf(p.exec);
+  const done=async how=>{if(after)await after();toast(how)};
+  const btns=[];
+  if(to)btns.push({label:'Send email',pri:true,fn:async(t,subj)=>{if(!subj.trim()||!t.trim()){toast('Add a subject and a message.');return false}
+    await api.queueEmail({post_id:p.id,kind,to_email:to.email,to_name:to.name,subject:subj.trim(),body:t});await done(DEMO?'Demo: the email would go out within a minute':`Email to ${FIRST[p.exec]} goes out within a minute`);if(cur&&cur.id===p.id)loadNotes()}});
+  btns.push({label:'Copy instead',fn:async t=>{try{await navigator.clipboard.writeText(t)}catch(err){}await done('Copied. Paste it into Slack or your email.')}});
+  openModal(title,(to?`To ${to.name} (${to.email}). Sent from your Google account; replies come to you. `:`${FIRST[p.exec]} isn't on the team list yet, so this can't be emailed. Add them under Settings > Team. `)+sub,m.body,btns,m.subject)}
+async function remind(p){cur&&cur.id===p.id&&await flush();
+  sendModal(p,`Remind ${FIRST[p.exec]}`,'Sending or copying it logs the reminder and restarts the 2-day clock.',reminderMsg(p),'reminder',async()=>{
+    const now=new Date().toISOString();await api.savePost({id:p.id,last_reminded_at:now});await api.addNote(p.id,'reminded','');
+    const fresh=S.posts.find(x=>x.id===p.id)||p;fresh.last_reminded_at=now;renderAll();if(cur&&cur.id===p.id){refreshDrawer(false);loadNotes()}})}
 
 document.addEventListener('click',async e=>{const r=e.target.closest('[data-remind]');if(r){e.stopPropagation();const p=S.posts.find(x=>String(x.id)===r.dataset.remind);if(p)try{await remind(p)}catch(err){toast(err.message)}return}
   const t=e.target.closest('[data-open],[data-add],[data-use],[data-fs],[data-st],[data-rev],[data-act],[data-close],[data-delm],[data-more]');if(!t)return;
@@ -822,7 +884,7 @@ document.addEventListener('click',async e=>{const r=e.target.closest('[data-remi
   else if(d.st){if(d.st==='approved'&&!canApprove(cur))return toast('Only '+FIRST[cur.exec]+' can approve this.');edit('status',d.st)}
   else if(d.rev){const dec=d.rev;openModal(dec==='approve'?'Approve this post?':'What should change?',dec==='approve'?'Add an optional note for the writer.':'Your note goes to the writer and the post moves back to drafting.','',[{label:dec==='approve'?'Approve':'Send back',pri:true,fn:async note=>{await api.review(cur.id,dec,note);refreshDrawer(true);loadNotes();renderAll();toast(dec==='approve'?'Approved':'Sent back to the writer')}}])}
   else if(d.act==='send'){await flush();if(cur.status!=='in_review'){const now=new Date().toISOString();cur.review_requested_at=now;cur.last_reminded_at=null;dirty.review_requested_at=now;dirty.last_reminded_at=null;edit('status','in_review');await flush();await api.addNote(cur.id,'sent','');loadNotes()}
-    sendModal(cur,`Send to ${FIRST[cur.exec]}`,'The post is now marked In review. Send this by email, or copy it into Slack.',approvalMsg(cur))}
+    sendModal(cur,`Send to ${FIRST[cur.exec]}`,'The post is now marked In review.',approvalMsg(cur),'request')}
   else if(d.act==='remind')await remind(cur);
   else if(d.act==='scheduled')edit('status','scheduled');
   else if(d.act==='live'){if(!cur.posted_date){cur.posted_date=iso(new Date());dirty.posted_date=cur.posted_date;$('#pPosted').value=cur.posted_date}edit('status','live');toast('Marked live. Paste the live link if you have it.')}
@@ -835,7 +897,7 @@ document.addEventListener('click',async e=>{const r=e.target.closest('[data-remi
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))$('#modal').classList.remove('on');else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin')renderTplEditor();$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
 
 /* ---------------- start ---------------- */
