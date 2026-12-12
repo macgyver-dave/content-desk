@@ -14,6 +14,7 @@
 --font:Barlow,system-ui,sans-serif;
 --st-idea:light-dark(#7d8296,#9a9fb5);--st-drafting:light-dark(#6a46d6,#ab98ff);--st-in_review:light-dark(#c25e00,#ffae5c);--st-changes_requested:light-dark(#cf2b2b,#ff8a80);--st-approved:light-dark(#0b8478,#4fd1c5);--st-scheduled:light-dark(#b8337a,#f290c4);--st-live:light-dark(#14110f,#eceef8);--st-stalled:light-dark(#a4a9bb,#5f6478);--warn:light-dark(#a24a00,#ffb37a);--ok:light-dark(#11734a,#6fe0a8);--bad:light-dark(#b3261e,#ff8a80)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 @font-face{font-family:OpenMono;src:url(fonts/OpenMono-Regular.woff2) format('woff2');font-display:swap}
 :root[data-font=openmono]{--font:OpenMono,ui-monospace,Menlo,monospace}
@@ -388,6 +389,8 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   <section id="mailSec">
     <h3>Approval emails</h3>
     <p class="muted small" style="margin:0">What Chris and Nick get when you send posts for approval or remind them. When you send several of one person's posts at once, they get the "several posts" email. Click a placeholder to insert it where your cursor is; it's filled in for each post.</p>
+    <div class="opt" style="display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:14px 0 4px"><label for="fbTo" style="margin:0;font-weight:600;color:var(--ink);font-size:15px">Change requests go to</label><input id="fbTo" type="email" placeholder="you@macgyvermarketing.com"><button type="button" id="fbSave">Save</button></div>
+    <p class="muted small" style="margin:0 0 8px">When Chris or Nick click Request changes, this address gets an email with their note and every comment on the draft.</p>
     <div id="tplList"></div>
   </section>
   <section>
@@ -414,7 +417,40 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 .stepper button:disabled{cursor:default}
 .src{background:var(--panel);border-radius:12px;padding:14px;margin:14px 0}
 .src textarea{min-height:260px;max-height:70vh;font-size:15px;line-height:1.55}
-#pDraft{min-height:300px;line-height:1.55}
+.dhead{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
+.cmtbtn{min-height:34px;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:4px}
+.cmtbtn:not(:disabled){border-color:var(--ink)}
+.hl{position:relative;background:var(--bg);border-radius:8px}
+.hlb,#pDraft{font:inherit;font-size:16px;line-height:1.55;padding:8px 10px;border:1px solid transparent;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;letter-spacing:normal;tab-size:4;margin:0}
+.hlb{position:absolute;inset:0;overflow:hidden;color:transparent;pointer-events:none}
+#pDraft{position:relative;display:block;background:transparent;min-height:300px;resize:none;overflow:hidden;border-color:var(--line)}
+#pDraft[readonly]{cursor:text}
+.hlb mark{color:transparent;background:color-mix(in srgb,var(--x,var(--st-in_review)) 22%,transparent);border-radius:3px;box-shadow:0 2px 0 color-mix(in srgb,var(--x,var(--st-in_review)) 70%,transparent)}
+.hlb mark.act{background:color-mix(in srgb,var(--x,var(--st-in_review)) 42%,transparent)}
+.cmtform{border:2px solid var(--ink);border-radius:12px;padding:12px;margin-top:10px;display:grid;gap:8px}
+.cmtform .q,.cmt .q{font-size:13px;color:var(--soft);font-style:italic;border-inline-start:3px solid var(--x,var(--line));padding-inline-start:8px;white-space:pre-wrap;max-height:4.5em;overflow:hidden}
+.cmtform textarea{min-height:64px;font-size:14px}
+.cmtform .row2{display:flex;gap:8px}
+.cmts{margin-top:12px}
+.cmts .ch2{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.cmts .ch2 h4{margin:0;font-size:15px}
+.cmt{border:1px solid var(--line);border-inline-start:4px solid var(--x,var(--st-in_review));border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--bg)}
+.cmt.act{border-color:var(--ink);border-inline-start-color:var(--x,var(--st-in_review))}
+.cmt.closed{opacity:.7}
+.cmt .by{font-size:12px;color:var(--soft);display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:4px}
+.cmt .by b{color:var(--ink)}
+.cmt .q{cursor:pointer;margin:4px 0}
+.cmt .q.gone{text-decoration:line-through;cursor:default}
+.cmt .txt{white-space:pre-wrap;font-size:14px}
+.cmt .sug{margin-top:6px;font-size:14px;background:var(--panel);border-radius:8px;padding:6px 8px}
+.cmt .sug ins{text-decoration:none;background:color-mix(in srgb,var(--st-approved) 18%,transparent);border-radius:3px;padding:0 2px;white-space:pre-wrap}
+.cmt .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cmt .acts button{min-height:30px;padding:2px 10px;font-size:12px;border-radius:99px}
+.cmt .acts button.ok{background:var(--st-approved);border-color:var(--st-approved);color:var(--bg);font-weight:600}
+.cmt .reply{margin:8px 0 0 10px;padding-inline-start:10px;border-inline-start:2px solid var(--line);font-size:14px}
+.cmt .rform{display:flex;gap:6px;margin-top:8px}
+.cmt .rform input{font-size:14px;padding:6px 8px}
+.cmt .tag{font-size:11px;padding:1px 8px;border-radius:99px;background:var(--panel)}
 .count{font-size:12px;color:var(--soft);text-align:end;margin-top:4px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
 button.del{margin-inline-start:auto;color:var(--bad);border-color:transparent;background:transparent;border-radius:99px;padding-inline:18px;font-weight:600}
@@ -478,7 +514,10 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
     <label for="pSrcText">Original post text (for reviewers)</label><textarea id="pSrcText"></textarea>
     <div class="small" style="margin-top:8px"><a id="pOpen" href="#" target="_blank" rel="noopener">Open the original on LinkedIn</a></div>
   </div>
-  <div style="margin-top:16px"><label for="pDraft">Draft</label><div class="emo" data-for="pDraft"></div><textarea id="pDraft" placeholder="Write the post here."></textarea><div class="count" id="pCount"></div></div>
+  <div style="margin-top:16px"><div class="dhead"><label for="pDraft">Draft</label><button type="button" id="cmtBtn" class="cmtbtn" disabled title="Select some words in the draft first">Comment on selected text</button></div><div class="emo" data-for="pDraft"></div>
+  <div class="hl" id="pHl"><div class="hlb" id="pBack" aria-hidden="true"></div><textarea id="pDraft" placeholder="Write the post here."></textarea></div><div class="count" id="pCount"></div>
+  <form class="cmtform" id="cmtForm" hidden><div class="q" id="cmtQuote"></div><div><label for="cmtBody">Comment</label><textarea id="cmtBody" placeholder="What should change here?"></textarea></div><div><label for="cmtSug">Suggest different wording (optional)</label><textarea id="cmtSug" placeholder="Type the wording you'd prefer"></textarea></div><div class="row2"><button class="pri" type="submit">Add comment</button><button type="button" id="cmtCancel">Cancel</button></div></form>
+  <div class="cmts" id="pCmts"></div></div>
   <div class="imgbox" id="pImg"></div>
   <div class="grid">
     <div><label for="pPosted">Posted on</label><input id="pPosted" type="date"></div>
@@ -521,7 +560,7 @@ const appLink=id=>location.href.split('#')[0]+'#post-'+id;
 const CFG={...(window.TRACKER_CONFIG||{})};CFG.supabaseUrl=String(CFG.supabaseUrl||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'');CFG.supabaseAnonKey=String(CFG.supabaseAnonKey||'').trim();
 const DEMO=!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
 let sb=null, me={email:'',name:'',role:null,exec:null};
-const S={posts:[],finds:[],members:[],notes:{},settings:{},outbox:[],news:[]};
+const S={posts:[],finds:[],members:[],notes:{},settings:{},outbox:[],news:[],comments:[]};
 
 const api=DEMO?{
   async init(){
@@ -530,15 +569,19 @@ const api=DEMO?{
     let n=0;S.posts=d.posts.map(p=>({id:'p'+(++n),draft:'',...p}));S.finds=d.finds||[];
     S.members=[{email:'you@macgyvermarketing.com',name:'You',role:'admin',exec:null},{email:'chris@cybrary.it',name:'Chris Murphy',role:'approver',exec:'chris'},{email:'nick@cybrary.it',name:'Nick Misner',role:'approver',exec:'nick'},{email:'colleague@macgyvermarketing.com',name:'MacGyver colleague',role:'viewer',exec:null}];
     S.notes={};for(const p of S.posts)if(p._notes){S.notes[p.id]=p._notes;delete p._notes}
-    S.settings={};S.outbox=[];S.news=d.news||[];
+    S.settings={};S.outbox=[];S.news=d.news||[];S.comments=(d.comments||[]).map((c,i)=>({id:'dc'+i,...c,post_id:S.posts[c._post]?.id}));
     this.setRole('admin');return true;
   },
   setRole(r){const m={admin:S.members[0],chris:S.members[1],nick:S.members[2],viewer:S.members[3]}[r];me={...m}},
   async savePost(p){const i=S.posts.findIndex(x=>x.id===p.id);if(i<0){p.id='p'+Date.now();S.posts.push(p)}else S.posts[i]={...S.posts[i],...p};return S.posts.find(x=>x.id===p.id)},
   async deletePost(id){S.posts=S.posts.filter(p=>p.id!==id)},
-  async review(id,dec,note){const p=S.posts.find(x=>x.id===id);if(!(me.role==='approver'&&me.exec===p.exec))throw Error('Only '+FIRST[p.exec]+' can approve this post');p.status=dec==='approve'?'approved':'changes_requested';p.approved_by=dec==='approve'?me.email:null;await this.addNote(id,dec==='approve'?'approved':'changes',note)},
+  async review(id,dec,note){const p=S.posts.find(x=>x.id===id);if(!(me.role==='approver'&&me.exec===p.exec))throw Error('Only '+FIRST[p.exec]+' can approve this post');p.status=dec==='approve'?'approved':'changes_requested';if(dec==='changes'){const to=S.settings.feedback_email||(S.members.find(m=>m.role==='admin')||{}).email;S.outbox.unshift({id:Date.now(),post_id:id,post_ids:[id],kind:'feedback',to_email:to,subject:'(demo) changes requested',body:note,created_at:new Date().toISOString(),sent_at:new Date().toISOString()})}p.approved_by=dec==='approve'?me.email:null;await this.addNote(id,dec==='approve'?'approved':'changes',note)},
   async notes(id){return S.notes[id]||[]},
   async addNote(id,kind,body){(S.notes[id]=S.notes[id]||[]).push({author:me.email,kind,body,created_at:new Date().toISOString()})},
+  async comments(id){return S.comments.filter(c=>c.post_id===id)},
+  async addComment(c){S.comments.push({...c,id:Date.now()+Math.random(),author:me.email,status:'open',created_at:new Date().toISOString()})},
+  async updateComment(id,patch){Object.assign(S.comments.find(c=>c.id===id),patch)},
+  async deleteComment(id){S.comments=S.comments.filter(c=>c.id!==id&&c.parent_id!==id)},
   async updateFind(id,patch){Object.assign(S.finds.find(f=>f.id===id),patch)},
   async saveMember(m){const i=S.members.findIndex(x=>x.email===m.email);i<0?S.members.push(m):S.members[i]=m},
   async deleteMember(e){S.members=S.members.filter(m=>m.email!==e)},
@@ -576,10 +619,15 @@ const api=DEMO?{
     const {data,error}=await q.select().single();if(error)throw error;
     const i=S.posts.findIndex(x=>x.id===data.id);i<0?S.posts.unshift(data):S.posts[i]=data;return data},
   async deletePost(id){const {error}=await sb.from('posts').delete().eq('id',id);if(error)throw error;S.posts=S.posts.filter(p=>p.id!==id)},
-  async review(id,dec,note){const {error}=await sb.rpc('review_post',{p_id:id,p_decision:dec,p_note:note||''});if(error)throw error;
+  async review(id,dec,note){let {error}=await sb.rpc('review_post',{p_id:id,p_decision:dec,p_note:note||'',p_link:appLink(id)});
+    if(error&&/p_link|function/.test(error.message))({error}=await sb.rpc('review_post',{p_id:id,p_decision:dec,p_note:note||''}));if(error)throw error;
     const {data}=await sb.from('posts').select('*').eq('id',id).single();const i=S.posts.findIndex(x=>x.id===id);S.posts[i]=data},
   async notes(id){const {data}=await sb.from('post_notes').select('*').eq('post_id',id).order('created_at');return data||[]},
   async addNote(id,kind,body){const {error}=await sb.from('post_notes').insert({post_id:id,kind,body,author:me.email});if(error)throw error},
+  async comments(id){const {data,error}=await sb.from('post_comments').select('*').eq('post_id',id).order('id');if(error){if(/post_comments/.test(error.message))return null;throw error}return data||[]},
+  async addComment(c){const {error}=await sb.from('post_comments').insert({...c,author:me.email});if(error)throw Error(/post_comments/.test(error.message)?'Comments aren\'t set up yet: run update_7.sql in Supabase.':error.message)},
+  async updateComment(id,patch){const {error}=await sb.from('post_comments').update(patch).eq('id',id);if(error)throw error},
+  async deleteComment(id){const {error}=await sb.from('post_comments').delete().eq('id',id);if(error)throw error},
   async updateFind(id,patch){const {error}=await sb.from('finds').update(patch).eq('id',id);if(error)throw error;Object.assign(S.finds.find(f=>f.id===id),patch)},
   async saveMember(m){const {error}=await sb.from('members').upsert({...m,email:m.email.toLowerCase()});if(error)throw error;const {data}=await sb.from('members').select('*');S.members=data},
   async deleteMember(e){const {error}=await sb.from('members').delete().eq('email',e);if(error)throw error;S.members=S.members.filter(m=>m.email!==e)},
@@ -592,7 +640,7 @@ const api=DEMO?{
   async imageUrl(path){const c=this.urls[path];if(c&&c.exp>Date.now())return c.url;const {data,error}=await sb.storage.from('post-images').createSignedUrl(path,3600);if(error)return '';this.urls[path]={url:data.signedUrl,exp:Date.now()+3e6};return data.signedUrl},
   async removeImage(path){await sb.storage.from('post-images').remove([path])},
   live(){let t;const re=()=>{clearTimeout(t);t=setTimeout(async()=>{await this.load();renderAll();if(cur)refreshDrawer()},600)};
-    sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).on('postgres_changes',{event:'*',schema:'public',table:'email_outbox'},()=>{if(cur)loadMail()}).subscribe()}
+    sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).on('postgres_changes',{event:'*',schema:'public',table:'post_comments'},()=>{if(cur)loadComments()}).on('postgres_changes',{event:'*',schema:'public',table:'email_outbox'},()=>{if(cur)loadMail()}).subscribe()}
 };
 const canWrite=()=>me.role==='admin'||me.role==='writer';
 const canApprove=p=>me.role==='approver'&&me.exec===p.exec;
@@ -862,6 +910,10 @@ $('#sMinR').addEventListener('change',e=>{setPref('minR',Math.max(0,+e.target.va
 $('#sMinC').addEventListener('change',e=>{setPref('minC',Math.max(0,+e.target.value||0));$('#fMinC').value=prefs.minC;renderFinds();nav()});
 applyPrefs();$('#fMin').value=prefs.minR;$('#fMinC').value=prefs.minC;
 
+$('#fbSave').onclick=async()=>{const v=$('#fbTo').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return toast('Enter an email address.');
+  if(!S.members.some(m=>m.email.toLowerCase()===v.toLowerCase()))return toast('That address has to be on the team list.');
+  try{await api.saveSetting('feedback_email',v);toast('Change requests will go to '+v)}catch(e){toast(e.message)}};
+
 /* ---------------- news sources editor ---------------- */
 const NEWS_DEFAULT=[["SecurityWeek: AI","https://www.securityweek.com/category/artificial-intelligence/"],["Tech.co: Privacy & Security","https://tech.co/tag/privacy-security"],["Cybernews: AI","https://cybernews.com/ai-news/"],["BleepingComputer","https://www.bleepingcomputer.com/"],["The Hacker News","https://thehackernews.com/"],["Dark Reading","https://www.darkreading.com/"],["The Record","https://therecord.media/"],["CyberScoop","https://cyberscoop.com/"],["Cybersecurity Dive","https://www.cybersecuritydive.com/"],["CSO Online","https://www.csoonline.com/"],["Help Net Security","https://www.helpnetsecurity.com/"],["Infosecurity Magazine","https://www.infosecurity-magazine.com/"],["Krebs on Security","https://krebsonsecurity.com/"],["ISC2 Insights","https://www.isc2.org/insights"]].map(([name,url])=>({name,url}));
 const sources=()=>Array.isArray(S.settings.news_sources)&&S.settings.news_sources.length?S.settings.news_sources:NEWS_DEFAULT;
@@ -898,7 +950,7 @@ function renderEmo(){$$('.emo').forEach(b=>{b.innerHTML=EMO.map(e=>`<button type
 renderEmo();
 document.addEventListener('click',e=>{const b=e.target.closest('[data-emo],[data-emomore]');if(!b)return;const box=b.closest('.emo');
   if(b.dataset.emomore!==undefined){box.classList.toggle('open');b.textContent=box.classList.contains('open')?'Fewer':'More';return}
-  const ta=$('#'+box.dataset.for);if(ta.disabled)return;const st=ta.selectionStart??ta.value.length,en=ta.selectionEnd??st;ta.setRangeText(b.dataset.emo,st,en,'end');ta.focus();ta.dispatchEvent(new Event('input',{bubbles:true}))});
+  const ta=$('#'+box.dataset.for);if(ta.disabled||ta.readOnly)return;const st=ta.selectionStart??ta.value.length,en=ta.selectionEnd??st;ta.setRangeText(b.dataset.emo,st,en,'end');ta.focus();ta.dispatchEvent(new Event('input',{bubbles:true}))});
 
 /* ---------------- images ---------------- */
 const IMG_OK=['image/png','image/jpeg','image/gif','image/webp'];
@@ -974,15 +1026,82 @@ $('#nList').addEventListener('click',e=>{const b=e.target.closest('[data-idea]')
 function renderOriginals(){const ps=visible().filter(p=>p.kind==='original'&&['idea','drafting','changes_requested','in_review','approved'].includes(p.status)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
   $('#origList').innerHTML=ps.length?`<h3>Original posts in progress</h3>${ps.map(rowHtml).join('')}`:''}
 
+/* ---------------- comments on the draft ---------------- */
+let CM=[],cmShowClosed=false,cmActive=null,cmOff=false;
+const exOf=email=>{const m=S.members.find(x=>x.email===email);return m&&m.role==='approver'?m.exec:null};
+const nameOf=email=>(S.members.find(m=>m.email===email)||{}).name||email;
+function locate(c,text){if(!c.quote)return null;
+  if(c.start_at!=null&&text.slice(c.start_at,c.end_at)===c.quote)return [c.start_at,c.end_at];
+  let best=-1,i=text.indexOf(c.quote);const want=c.start_at||0;
+  while(i>=0){if(best<0||Math.abs(i-want)<Math.abs(best-want))best=i;i=text.indexOf(c.quote,i+1)}
+  return best<0?null:[best,best+c.quote.length]}
+function sizeDraft(){const ta=$('#pDraft');ta.style.height='auto';ta.style.height=Math.max(300,ta.scrollHeight+2)+'px'}
+function drawMarks(){const ta=$('#pDraft'),text=ta.value;const open=CM.filter(c=>!c.parent_id&&c.status==='open');
+  const spans=open.map(c=>{const r=locate(c,text);return r&&r[1]>r[0]?{c,s:r[0],e:r[1]}:null}).filter(Boolean).sort((a,b)=>a.s-b.s);
+  let out='',pos=0;for(const sp of spans){const s=Math.max(sp.s,pos);if(sp.e<=s)continue;out+=esc(text.slice(pos,s));const x=exOf(sp.c.author);
+    out+=`<mark class="${x?'x-'+x:''}${cmActive===sp.c.id?' act':''}">${esc(text.slice(s,sp.e))}</mark>`;pos=sp.e}
+  out+=esc(text.slice(pos))+'\n ';$('#pBack').innerHTML=out}
+async function loadComments(){const box=$('#pCmts');if(!cur||cur._pending){CM=[];box.innerHTML='';$('#cmtBtn').hidden=true;drawMarks();return}
+  const id=cur.id;let rows;try{rows=await api.comments(id)}catch(e){rows=[]}if(!cur||cur.id!==id)return;
+  cmOff=rows===null;CM=rows||[];$('#cmtBtn').hidden=cmOff||!me.role;renderComments();drawMarks()}
+function renderComments(){const box=$('#pCmts');if(cmOff){box.innerHTML='';return}const text=$('#pDraft').value,w=canWrite();
+  const tops=CM.filter(c=>c.parent_id==null),open=tops.filter(c=>c.status==='open'),closed=tops.filter(c=>c.status!=='open');
+  const pos=c=>{const r=locate(c,text);return r?r[0]:1e9};
+  const list=[...open.sort((a,b)=>pos(a)-pos(b)),...(cmShowClosed?closed:[])];
+  const t=d=>esc(new Date(d).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
+  const ST={resolved:'Resolved',accepted:'Suggestion accepted',rejected:'Suggestion declined'};
+  box.innerHTML=(tops.length?`<div class="ch2"><h4>Comments${open.length?` (${open.length} open)`:''}</h4>${closed.length?`<button type="button" class="ghost small" data-cshow>${cmShowClosed?'Hide':'Show'} resolved (${closed.length})</button>`:''}</div>`:'')+
+  list.map(c=>{const x=exOf(c.author),r=locate(c,text),mine=c.author===me.email,isOpen=c.status==='open';
+    const reps=c.id==null?[]:CM.filter(q=>q.parent_id!=null&&q.parent_id===c.id);
+    return `<div class="cmt${x?' x-'+x:''}${cmActive===c.id?' act':''}${isOpen?'':' closed'}" data-cid="${c.id}">
+      <div class="by"><b>${esc(nameOf(c.author))}</b><span>${t(c.created_at)}</span>${isOpen?'':`<span class="tag">${esc(ST[c.status]||c.status)}</span>`}</div>
+      <div class="q${r||!isOpen?'':' gone'}" ${r?`data-cgo="${c.id}" title="Show this in the draft"`:'title="This text is no longer in the draft"'}>${esc(c.quote.length>220?c.quote.slice(0,220)+'…':c.quote)}</div>
+      ${r||!isOpen?'':'<div class="small muted">The highlighted words are no longer in the draft.</div>'}
+      ${c.body?`<div class="txt">${esc(c.body)}</div>`:''}
+      ${c.suggestion!=null?`<div class="sug">Suggested wording: <ins>${esc(c.suggestion)||'<i>(remove this text)</i>'}</ins></div>`:''}
+      ${reps.map(q=>`<div class="reply"><div class="by"><b>${esc(nameOf(q.author))}</b><span>${t(q.created_at)}</span></div><div class="txt">${esc(q.body)}</div></div>`).join('')}
+      ${isOpen?`<div class="acts">${w&&c.suggestion!=null&&r?`<button type="button" class="ok" data-cacc="${c.id}">Accept suggestion</button><button type="button" data-crej="${c.id}">Decline</button>`:''}${w||mine?`<button type="button" data-cres="${c.id}">Resolve</button>`:''}<button type="button" data-crep="${c.id}">Reply</button>${mine?`<button type="button" class="ghost" data-cdel="${c.id}">Delete</button>`:''}</div>`:(w||mine?`<div class="acts"><button type="button" data-copen="${c.id}">Reopen</button></div>`:'')}
+    </div>`}).join('')}
+function selRange(){const ta=$('#pDraft');return [ta.selectionStart,ta.selectionEnd]}
+function updCmtBtn(){const [a,b]=selRange();const on=!!cur&&!cur._pending&&b>a&&$('#pDraft').value.slice(a,b).trim().length>0;$('#cmtBtn').disabled=!on;$('#cmtBtn').title=on?'Comment on the highlighted words':'Select some words in the draft first';
+  const caret=a;const hit=CM.find(c=>!c.parent_id&&c.status==='open'&&(r=>r&&caret>=r[0]&&caret<=r[1])(locate(c,$('#pDraft').value)));
+  const id=hit?hit.id:null;if(id!==cmActive){cmActive=id;drawMarks();renderComments();if(id)$(`.cmt[data-cid="${id}"]`)?.scrollIntoView({block:'nearest'})}}
+['select','keyup','mouseup','focus'].forEach(ev=>$('#pDraft').addEventListener(ev,updCmtBtn));
+document.addEventListener('selectionchange',()=>{if(document.activeElement===$('#pDraft'))updCmtBtn()});
+$('#pDraft').addEventListener('input',()=>{sizeDraft();drawMarks()});
+let cmtRange=null;
+$('#cmtBtn').onclick=()=>{const [a,b]=selRange();if(b<=a)return;cmtRange=[a,b];const q=$('#pDraft').value.slice(a,b);
+  $('#cmtQuote').textContent=q.length>300?q.slice(0,300)+'…':q;$('#cmtBody').value='';$('#cmtSug').value='';$('#cmtForm').hidden=false;
+  const x=me.role==='approver'?me.exec:null;$('#cmtForm').className='cmtform'+(x?' x-'+x:'');$('#cmtBody').focus()};
+$('#cmtCancel').onclick=()=>{$('#cmtForm').hidden=true;cmtRange=null};
+$('#cmtForm').addEventListener('submit',async e=>{e.preventDefault();if(!cmtRange||!cur)return;const body=$('#cmtBody').value.trim(),sug=$('#cmtSug').value;
+  if(!body&&!sug.trim())return toast('Write a comment or suggest new wording.');
+  const [a,b]=cmtRange,quote=$('#pDraft').value.slice(a,b);
+  try{await api.addComment({post_id:cur.id,quote,start_at:a,end_at:b,body,suggestion:sug.trim()?sug:null});$('#cmtForm').hidden=true;cmtRange=null;await loadComments();toast('Comment added')}catch(err){toast(err.message)}});
+$('#pCmts').addEventListener('click',async e=>{const b=e.target.closest('button,[data-cgo]');if(!b)return;const d=b.dataset;
+  try{
+  if(d.cshow!==undefined){cmShowClosed=!cmShowClosed;renderComments()}
+  else if(d.cgo){const c=CM.find(x=>String(x.id)===d.cgo),r=c&&locate(c,$('#pDraft').value);if(!r)return;const ta=$('#pDraft');ta.focus({preventScroll:true});ta.setSelectionRange(r[0],r[1]);cmActive=c.id;drawMarks();renderComments();$('#pHl').scrollIntoView({block:'nearest'})}
+  else if(d.cacc){const c=CM.find(x=>String(x.id)===d.cacc),ta=$('#pDraft'),r=locate(c,ta.value);if(!r)return toast('Those words are no longer in the draft.');
+    const v=ta.value.slice(0,r[0])+c.suggestion+ta.value.slice(r[1]);ta.value=v;edit('draft',v);sizeDraft();await flush();
+    await api.updateComment(c.id,{status:'accepted',closed_by:me.email,closed_at:new Date().toISOString()});await loadComments();toast('Suggestion accepted and the draft updated')}
+  else if(d.crej||d.cres||d.copen){const id=d.crej||d.cres||d.copen;const st=d.crej?'rejected':d.cres?'resolved':'open';
+    await api.updateComment(CM.find(x=>String(x.id)===id).id,st==='open'?{status:'open',closed_by:null,closed_at:null}:{status:st,closed_by:me.email,closed_at:new Date().toISOString()});await loadComments()}
+  else if(d.cdel){await api.deleteComment(CM.find(x=>String(x.id)===d.cdel).id);await loadComments();toast('Comment deleted')}
+  else if(d.crep){const card=b.closest('.cmt');if(card.querySelector('.rform'))return;const f=document.createElement('form');f.className='rform';f.innerHTML='<input placeholder="Reply" aria-label="Reply"><button class="pri" type="submit">Reply</button>';card.appendChild(f);const inp=f.querySelector('input');inp.focus();
+    f.onsubmit=async ev=>{ev.preventDefault();const t2=inp.value.trim();if(!t2)return;const c=CM.find(x=>String(x.id)===d.crep);try{await api.addComment({post_id:cur.id,parent_id:c.id,quote:'',body:t2});await loadComments()}catch(err){toast(err.message)}}}
+  }catch(err){toast(err.message||String(err))}});
+
 /* ---------------- post drawer ---------------- */
 let saveT=null,dirty={};
-function openPost(p,fromRoute){if(cur&&cur!==p&&(cur._pending||cur.id!==p.id))flush();cur=p;dirty={};$('#drawer').classList.add('on');document.body.style.overflow='hidden';$('#pSaved').textContent='';refreshDrawer(true);loadNotes();if(!fromRoute&&!p._pending)location.hash='post-'+p.id}
+function openPost(p,fromRoute){CM=[];cmActive=null;cmShowClosed=false;$('#cmtForm').hidden=true;$('#pCmts').innerHTML='';if(cur&&cur!==p&&(cur._pending||cur.id!==p.id))flush();cur=p;dirty={};$('#drawer').classList.add('on');document.body.style.overflow='hidden';$('#pSaved').textContent='';refreshDrawer(true);loadNotes();if(!fromRoute&&!p._pending)location.hash='post-'+p.id}
 function closeDrawer(silent){if(!$('#drawer').classList.contains('on'))return;flush();$('#drawer').classList.remove('on');document.body.style.overflow='';cur=null;if(!silent&&location.hash.startsWith('#post-'))history.replaceState(null,'',location.pathname+location.search+'#'+($('.view.on')?.id.slice(2)||'week'))}
 const F={pExec:'exec',pKind:'kind',pDate:'planned_date',pWeek:'week',pTopic:'topic',pUrl:'source_url',pAuthor:'source_author',pSrcText:'source_text',pDraft:'draft',pPosted:'posted_date',pLive:'live_url'};
 function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;const w=canWrite();
   $('#drawer .pane').className='pane x-'+p.exec;$('#pWho').innerHTML=xchip(p.exec,p.kind==='response'?'Repost for ':'Original for ');
   $('#pTitle').textContent=headTitle(p);$('#pDoc').textContent=docTitle(p);
-  if(full)for(const [id,k] of Object.entries(F)){const el=$('#'+id);if(document.activeElement!==el)el.value=p[k]??'';el.disabled=!w}
+  if(full)for(const [id,k] of Object.entries(F)){const el=$('#'+id);if(document.activeElement!==el)el.value=p[k]??'';if(id==='pDraft'){el.disabled=false;el.readOnly=!w}else el.disabled=!w}
+  sizeDraft();drawMarks();
   $('#pSrc').style.display=p.kind==='response'?'':'none';
   if(full&&p.kind==='response'){const ta=$('#pSrcText');requestAnimationFrame(()=>{ta.style.height='';ta.style.height=Math.min(ta.scrollHeight+4,innerHeight*.7)+'px'})}
   const u=safeUrl(p.source_url);$('#pOpen').style.display=u?'':'none';if(u)$('#pOpen').href=u;
@@ -994,7 +1113,7 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
   $('#pLegacy').innerHTML=p.legacy_doc&&p.legacy_doc!=='Link'?`Older draft: <a href="https://drive.google.com/drive/search?q=${encodeURIComponent('"'+p.legacy_doc+'"')}" target="_blank" rel="noopener">${esc(p.legacy_doc)}</a> in Google Drive`:'';
   $('#pSteps').innerHTML=STATUSES.map(([k,l])=>{const lock=!w||(k==='approved'&&p.status!=='approved'&&!canApprove(p));return `<button type="button" style="--c:var(--st-${k})" class="${p.status===k?'on':''}" data-st="${k}" ${lock?'disabled':''} aria-pressed="${p.status===k}"${k==='approved'&&lock&&w?` title="Only ${esc(FIRST[p.exec])} can approve"`:''}>${esc(l)}</button>`}).join('');
   const ws=waitingSince(p);
-  $('#pReview').innerHTML=p.status==='in_review'&&!canApprove(p)&&ws?`<p class="small ${isOverdue(p)?'late':'muted'}" style="margin:0 0 8px;${isOverdue(p)?'color:var(--st-changes_requested);font-weight:600':''}">Waiting on ${esc(FIRST[p.exec])}: ${p.last_reminded_at?'reminded':'sent'} ${esc(daysAgo(ws))}${isOverdue(p)?' (overdue)':''}</p>`:p.status==='in_review'&&canApprove(p)?`<div class="review"><strong>${me.role==='approver'?'Ready for your approval':'Waiting on '+esc(FIRST[p.exec])}</strong><p class="small muted" style="margin:4px 0 10px">Read the draft below${p.kind==='response'?' and the post it responds to':''}, then approve it or send it back with a note.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-rev="approve">Approve</button><button data-rev="changes">Request changes</button></div></div>`:
+  $('#pReview').innerHTML=p.status==='in_review'&&!canApprove(p)&&ws?`<p class="small ${isOverdue(p)?'late':'muted'}" style="margin:0 0 8px;${isOverdue(p)?'color:var(--st-changes_requested);font-weight:600':''}">Waiting on ${esc(FIRST[p.exec])}: ${p.last_reminded_at?'reminded':'sent'} ${esc(daysAgo(ws))}${isOverdue(p)?' (overdue)':''}</p>`:p.status==='in_review'&&canApprove(p)?`<div class="review"><strong>${me.role==='approver'?'Ready for your approval':'Waiting on '+esc(FIRST[p.exec])}</strong><p class="small muted" style="margin:4px 0 10px">Read the draft below${p.kind==='response'?' and the post it responds to':''}. To comment on specific wording, highlight it in the draft and click <b>Comment on selected text</b>; you can also suggest new wording. Then approve, or send it back.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" data-rev="approve">Approve</button><button data-rev="changes">Request changes</button></div></div>`:
     p.status==='approved'&&p.approved_by?`<p class="small" style="color:var(--ok)">Approved${p.approved_at?' '+esc(new Date(p.approved_at).toLocaleDateString()):''} by ${esc((S.members.find(m=>m.email===p.approved_by)||{}).name||p.approved_by)}</p>`:'';
   const a=[];
   if(w&&!p._pending&&['idea','drafting','changes_requested'].includes(p.status))a.push('<button class="pri" data-act="send">Send for approval</button>');
@@ -1009,10 +1128,10 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
 }
 async function loadMail(){if(!cur||cur._pending){$('#pMail').innerHTML='';return}const id=cur.id;let rows=[];try{rows=await api.outbox(id)}catch(e){}if(!cur||cur.id!==id)return;
   const r=rows[0];if(!r){$('#pMail').innerHTML='';return}
-  const what=r.kind==='reminder'?'Reminder email':'Approval email',who=esc((r.to_name||r.to_email).split(' ')[0]);
+  const what=r.kind==='reminder'?'Reminder email':r.kind==='feedback'?'Change request email':'Approval email',who=esc((r.to_name||r.to_email).split(' ')[0]);
   const t=d=>esc(new Date(d).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
   $('#pMail').innerHTML=r.error?`<p style="color:var(--bad);margin:0 0 10px">${what} to ${who} didn't send: ${esc(r.error)}</p>`:r.sent_at?`<p class="muted" style="margin:0 0 10px">${what} sent to ${who} on ${t(r.sent_at)}</p>`:`<p class="muted" style="margin:0 0 10px">${what} to ${who} is queued and goes out within a minute (queued ${t(r.created_at)}).</p>`}
-async function loadNotes(){loadMail();if(!cur)return;if(cur._pending){$('#pNotes').innerHTML='<p class="muted small">Notes start once the post is saved.</p>';return}const id=cur.id;const ns=await api.notes(id);if(!cur||cur.id!==id)return;
+async function loadNotes(){loadMail();loadComments();if(!cur)return;if(cur._pending){$('#pNotes').innerHTML='<p class="muted small">Notes start once the post is saved.</p>';return}const id=cur.id;const ns=await api.notes(id);if(!cur||cur.id!==id)return;
   const K={approved:'Approved',changes:'Asked for changes',sent:'Sent for approval',reminded:'Sent a reminder',note:''};
   $('#pNotes').innerHTML=ns.map(n=>`<div class="note"><div class="by">${esc((S.members.find(m=>m.email===n.author)||{}).name||n.author)} · ${esc(new Date(n.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}${K[n.kind]?' · <strong>'+esc(K[n.kind])+'</strong>':''}</div>${n.body?`<div style="white-space:pre-line">${esc(n.body)}</div>`:''}</div>`).join('')||'<p class="muted small">No notes yet.</p>'}
 function edit(k,v){if(k==='week')v=v===''?null:+v;if(['planned_date','posted_date','source_url','live_url','source_author','source_text'].includes(k)&&v==='')v=null;
@@ -1109,7 +1228,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
   else if(d.fs){const i=d.fs.lastIndexOf(':');await api.updateFind(d.fs.slice(0,i),{state:d.fs.slice(i+1)});renderFinds();nav()}
   else if(d.more!==undefined)t.classList.toggle('open');
   else if(d.st){if(d.st==='approved'&&!canApprove(cur))return toast('Only '+FIRST[cur.exec]+' can approve this.');edit('status',d.st)}
-  else if(d.rev){const dec=d.rev;openModal(dec==='approve'?'Approve this post?':'What should change?',dec==='approve'?'Add an optional note for the writer.':'Your note goes to the writer and the post moves back to drafting.','',[{label:dec==='approve'?'Approve':'Send back',pri:true,fn:async note=>{await api.review(cur.id,dec,note);refreshDrawer(true);loadNotes();renderAll();toast(dec==='approve'?'Approved':'Sent back to the writer')}}])}
+  else if(d.rev){const dec=d.rev;openModal(dec==='approve'?'Approve this post?':'What should change?',dec==='approve'?'Add an optional note for the writer.':'Your note and your comments on the draft go to the writer by email, and the post moves back to drafting.','',[{label:dec==='approve'?'Approve':'Send back',pri:true,fn:async note=>{await api.review(cur.id,dec,note);refreshDrawer(true);loadNotes();renderAll();toast(dec==='approve'?'Approved':'Sent back to the writer')}}])}
   else if(d.act==='send'){await flush();if(cur.status!=='in_review'){const now=new Date().toISOString();cur.review_requested_at=now;cur.last_reminded_at=null;dirty.review_requested_at=now;dirty.last_reminded_at=null;edit('status','in_review');await flush();await api.addNote(cur.id,'sent','');loadNotes()}
     sendModal(cur,`Send to ${FIRST[cur.exec]}`,'The post is now marked In review.',approvalMsg(cur),'request')}
   else if(d.act==='remind')await remind(cur);
@@ -1124,7 +1243,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))closeModal();else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources()}$('#newsSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
 
 /* ---------------- start ---------------- */
