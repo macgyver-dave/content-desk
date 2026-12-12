@@ -235,7 +235,9 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
         <div><label for="cDate">Planned date</label><input id="cDate" type="date"></div>
       </div>
       <div><label for="cTopic">Topic / headline</label><input id="cTopic" placeholder="What's this post about?"></div>
-      <div style="margin-top:14px"><label for="cDraft">Post</label><div class="emo" data-for="cDraft"></div><textarea id="cDraft" placeholder="Write the post here."></textarea><div class="count" id="cCount"></div></div>
+      <div style="margin-top:14px"><div class="dhead"><label for="cDraft">Post</label><button type="button" class="snipbtn" data-snip="cDraft" aria-haspopup="true">Insert snippet</button></div><div class="emo" data-for="cDraft"></div><textarea id="cDraft" placeholder="Write the post here."></textarea><div class="count" id="cCount"></div></div>
+      <div class="topicbox" id="cTopicsBox"></div>
+      <details class="lip" open><summary>LinkedIn preview</summary><div class="lipw" id="cPrev" data-src="c"></div></details>
       <div class="imgbox" id="cImg"></div>
       <div class="actions"><button class="pri" id="cSave" type="button">Save draft</button><button id="cSaveOpen" type="button">Save and open</button><span class="muted small" id="cMsg"></span></div>
     </div>
@@ -319,7 +321,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   .pc .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
   @media(max-width:700px){.mgrid{grid-template-columns:minmax(0,1fr)}.mgrid .dow,.mgrid .day.none{display:none}.mgrid .day{min-height:0}.mgrid .dn{align-self:stretch;display:flex;align-items:baseline;justify-content:start;gap:2px;height:auto}.mgrid .dn small{display:inline}}
   </style>
-  <div class="head"><h2>All posts</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="hView"><button type="button" data-v="list">List</button><button type="button" data-v="cal">Calendar</button></div><button id="csvBtn">Copy as sheet rows</button><button id="csvDl">Download CSV</button></div></div>
+  <div class="head"><h2>All posts</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="hView"><button type="button" data-v="list">List</button><button type="button" data-v="cal">Calendar</button><button type="button" data-v="topics">Topics</button></div><button id="csvBtn">Copy as sheet rows</button><button id="csvDl">Download CSV</button></div></div>
   <div class="ftools">
     <div style="flex:1 1 260px"><label for="hQ">Search</label><input id="hQ" type="search" placeholder="Topic, author, week number"></div>
     <div><label for="hStatus">Status</label><select id="hStatus"><option value="">Any</option></select></div>
@@ -328,6 +330,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   <div id="hList"><table class="stack"><thead><tr><th class="ck" id="ckHead"></th><th>Week</th><th>Date</th><th>Exec</th><th>Topic</th><th>Status</th><th>Posted</th></tr></thead><tbody id="hBody"></tbody></table>
   <div class="pager"><span class="muted small" id="hCount"></span><button id="hPrev">Previous</button><button id="hNext">Next</button></div></div>
   <div id="hCal" class="mcal" hidden></div>
+  <div id="hTop" hidden></div>
   <div class="selbar" id="selBar" hidden role="region" aria-label="Selected posts"><span id="selCount"></span><button type="button" class="pri" id="selSend">Send for approval</button><button type="button" class="ghost" id="selClear">Clear</button></div>
 </section>
 
@@ -379,6 +382,16 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   .tprev{white-space:pre-wrap;background:var(--panel);border-radius:10px;padding:12px 14px;font:inherit;font-size:14px;margin:6px 0 0}
   .tplw .row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   </style>
+  <section id="snipSec">
+    <h3>Snippets</h3>
+    <p class="muted small" style="margin:0">Text you reuse: course links, calls to action, sign-offs. Insert one from the <b>Insert snippet</b> button above any draft. Mark a snippet for Chris, Nick or both, and it only shows on their posts.</p>
+    <div id="snipList" style="margin-top:12px"></div>
+    <form id="snipForm" style="display:grid;gap:8px;margin-top:12px;max-width:760px">
+      <div class="ftools" style="margin:0"><div style="flex:2 1 240px"><label for="snLabel">Name</label><input id="snLabel" required placeholder="Course: Data security"></div><div style="flex:1 1 150px"><label for="snFor">For</label><select id="snFor"><option value="both">Chris and Nick</option><option value="chris">Chris</option><option value="nick">Nick</option></select></div></div>
+      <div><label for="snText">Text</label><textarea id="snText" required style="min-height:90px" placeholder="• Data security: cybrary.it/course/data-security"></textarea></div>
+      <div style="display:flex;gap:8px"><button class="pri" id="snSave">Add snippet</button><button type="button" id="snCancel" hidden>Cancel</button></div>
+    </form>
+  </section>
   <section id="newsSec">
     <h3>News sources</h3>
     <p class="muted small" style="margin:0">Sites for the Security news panel on the Original tab. Paste a site's normal address (a section page works too); the news job finds its feed. Checked every 2 hours, so changes show up on the next check.</p>
@@ -417,6 +430,48 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 .stepper button:disabled{cursor:default}
 .src{background:var(--panel);border-radius:12px;padding:14px;margin:14px 0}
 .src textarea{min-height:260px;max-height:70vh;font-size:15px;line-height:1.55}
+.snipbtn{min-height:34px;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:4px}
+.snipmenu{position:absolute;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0003;padding:6px;width:min(420px,calc(100vw - 32px));max-height:360px;overflow-y:auto}
+.snipmenu button{display:block;width:100%;text-align:start;border:0;border-radius:8px;padding:8px 10px;min-height:0;background:transparent}
+.snipmenu button:hover,.snipmenu button:focus-visible{background:var(--panel)}
+.snipmenu b{display:block;font-size:14px}
+.snipmenu small{display:block;color:var(--soft);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snipmenu .none{padding:10px;font-size:13px;color:var(--soft)}
+.lip{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.lip summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:14px}
+.lipw{padding:0 14px 14px}
+.lipbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.lipbar .seg button{min-height:30px;font-size:13px;padding:2px 10px}
+.lipstat{font-size:13px;color:var(--soft)}
+.lipstat b{color:var(--ink)}
+.lipstat .warn{color:var(--st-changes_requested);font-weight:600}
+.licard{background:#fff;color:#1d1d1d;border:1px solid #e0dfdc;border-radius:10px;padding:12px 16px 14px;font:14px/20px -apple-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;margin:0 auto;max-width:100%}
+.licard .lh{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.licard .av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:17px;flex:none}
+.licard .nm{font-weight:600;font-size:14px;line-height:18px}
+.licard .hd{font-size:12px;color:#666;line-height:16px}
+.licard .tx{white-space:pre-wrap;overflow-wrap:break-word;position:relative}
+.licard .tx.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.licard .more{color:#666;font-weight:600}
+.licard .more:hover{color:#0a66c2;text-decoration:underline;cursor:pointer}
+.licard img{display:block;width:calc(100% + 32px);margin:12px -16px -14px;border-radius:0 0 10px 10px;max-height:340px;object-fit:cover}
+.licard .empty2{color:#999;font-style:italic}
+.limeasure{position:absolute;visibility:hidden;left:-9999px;top:0;white-space:pre-wrap;overflow-wrap:break-word;font:14px/20px -apple-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.topicbox{margin-top:10px}
+.topicbox .tl{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.topicbox label{margin:0}
+.topicbox .tcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.topicbox .tcs button{min-height:30px;padding:2px 10px;font-size:12px;border-radius:99px;background:var(--bg)}
+.topicbox .tcs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.topicbox .tcs button.sug{border-style:dashed;border-color:var(--ink)}
+.topicbox .tw{margin-top:8px;font-size:13px;border-radius:8px;padding:8px 10px;background:color-mix(in srgb,var(--st-in_review) 12%,var(--bg));color:var(--ink)}
+.topicbox .tw b{color:var(--st-in_review)}
+.tb2{width:100%;border-collapse:collapse}
+.tb2 td,.tb2 th{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle;cursor:default}
+.tb2 tbody tr{cursor:default}
+.tb2 tbody tr:hover{background:none}
+.tbar{height:8px;border-radius:4px;background:var(--x);min-width:2px}
+.tstale{color:var(--st-changes_requested);font-weight:600}
 .dhead{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
 .cmtbtn{min-height:34px;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:4px}
 .cmtbtn:not(:disabled){border-color:var(--ink)}
@@ -509,13 +564,15 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
     <div><label for="pWeek">Week</label><input id="pWeek" type="number" min="1"></div>
   </div>
   <div><label for="pTopic">Topic / headline</label><input id="pTopic"></div>
+  <div class="topicbox" id="pTopicsBox"></div>
   <div class="src" id="pSrc">
     <div class="grid" style="margin:0 0 10px"><div style="grid-column:span 2"><label for="pUrl">Post we're responding to</label><input id="pUrl" type="url" placeholder="https://www.linkedin.com/posts/…"></div><div><label for="pAuthor">Author</label><input id="pAuthor"></div></div>
     <label for="pSrcText">Original post text (for reviewers)</label><textarea id="pSrcText"></textarea>
     <div class="small" style="margin-top:8px"><a id="pOpen" href="#" target="_blank" rel="noopener">Open the original on LinkedIn</a></div>
   </div>
-  <div style="margin-top:16px"><div class="dhead"><label for="pDraft">Draft</label><button type="button" id="cmtBtn" class="cmtbtn" disabled title="Select some words in the draft first">Comment on selected text</button></div><div class="emo" data-for="pDraft"></div>
+  <div style="margin-top:16px"><div class="dhead"><label for="pDraft">Draft</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="snipbtn" id="pSnipBtn" data-snip="pDraft" aria-haspopup="true">Insert snippet</button><button type="button" id="cmtBtn" class="cmtbtn" disabled title="Select some words in the draft first">Comment on selected text</button></div></div><div class="emo" data-for="pDraft"></div>
   <div class="hl" id="pHl"><div class="hlb" id="pBack" aria-hidden="true"></div><textarea id="pDraft" placeholder="Write the post here."></textarea></div><div class="count" id="pCount"></div>
+  <details class="lip" open><summary>LinkedIn preview</summary><div class="lipw" id="pPrev" data-src="p"></div></details>
   <form class="cmtform" id="cmtForm" hidden><div class="q" id="cmtQuote"></div><div><label for="cmtBody">Comment</label><textarea id="cmtBody" placeholder="What should change here?"></textarea></div><div><label for="cmtSug">Suggest different wording (optional)</label><textarea id="cmtSug" placeholder="Type the wording you'd prefer"></textarea></div><div class="row2"><button class="pri" type="submit">Add comment</button><button type="button" id="cmtCancel">Cancel</button></div></form>
   <div class="cmts" id="pCmts"></div></div>
   <div class="imgbox" id="pImg"></div>
@@ -706,7 +763,7 @@ function renderWeek(){
   $('#attnQ').innerHTML=attn.length?`<h3>Coming up and in progress</h3>${attn.slice(0,12).map(rowHtml).join('')}`:'';
 }
 const xchip=(x,pre='')=>`<span class="xchip x-${esc(x)}">${esc(pre+FIRST[x])}</span>`;
-const rowHtml=(p,od)=>{const w=waitingSince(p);return `<div class="row x-${esc(p.exec)}${od?' od':''}" data-open="${esc(p.id)}">${xchip(p.exec)}<span class="t">${esc(headTitle(p))}</span>${p.status==='in_review'&&w?`<span class="small ${od?'late':'muted'}">${p.last_reminded_at?'Reminded':'Sent'} ${esc(daysAgo(w))}</span>`:''}<span class="muted small">${esc(fmt(p.planned_date))}</span>${chip(p.status)}${od&&canWrite()?`<button class="remind" data-remind="${esc(p.id)}">Remind ${esc(FIRST[p.exec])}</button>`:''}</div>`};
+const rowHtml=(p,od)=>{od=od===true;const w=waitingSince(p);return `<div class="row x-${esc(p.exec)}${od?' od':''}" data-open="${esc(p.id)}">${xchip(p.exec)}<span class="t">${esc(headTitle(p))}</span>${p.status==='in_review'&&w?`<span class="small ${od?'late':'muted'}">${p.last_reminded_at?'Reminded':'Sent'} ${esc(daysAgo(w))}</span>`:''}<span class="muted small">${esc(fmt(p.planned_date))}</span>${chip(p.status)}${od&&canWrite()?`<button class="remind" data-remind="${esc(p.id)}">Remind ${esc(FIRST[p.exec])}</button>`:''}</div>`};
 
 /* ---------------- pipeline ---------------- */
 {const bd=$('#board');let sx=0,sl=0,down=false,moved=false;
@@ -778,7 +835,26 @@ function renderCal(){const rs=histRows().filter(p=>p.planned_date);
     <div class="legend">${STATUSES.map(([k,l])=>`<span style="--c:var(--st-${k})"><i></i>${esc(l)}</span>`).join('')}<span class="x-chris"><b></b>Chris</span><span class="x-nick"><b></b>Nick</span></div>
     <div class="mgrid">${WD.map((_,i)=>`<div class="dow">${esc(new Date(2023,0,1+i).toLocaleDateString(undefined,{weekday:'short'}))}</div>`).join('')}${cells}</div>`}
 $('#hCal').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;const v=+b.dataset.cm;if(v===0){const t=new Date();calM=new Date(t.getFullYear(),t.getMonth(),1)}else calM=new Date(calM.getFullYear(),calM.getMonth()+v,1);renderCal()});
-function renderHistory(){$$('#hView button').forEach(b=>b.classList.toggle('on',b.dataset.v===hView));const cal=hView==='cal';$('#hList').hidden=cal;$('#hCal').hidden=!cal;if(cal){renderCal();return}
+function renderTopics(){const execs=execF==='all'?['chris','nick']:[execF];const today=new Date();today.setHours(0,0,0,0);
+  const since90=new Date(today);since90.setDate(since90.getDate()-90);
+  $('#hTop').innerHTML=`<p class="muted small" style="margin:0 0 14px">When each topic was last covered, from posted or planned dates. Tags come from each post's Topics; posts without tags are tagged from their text. Topics untouched for 30+ days are flagged.</p>`+execs.map(x=>{
+    const ps=S.posts.filter(p=>p.exec===x&&p.planned_date&&p.status!=='stalled');
+    const rows=Object.keys(TOPICS[x]||{}).map(t=>{const mine=ps.filter(p=>postTopics(p).includes(t));
+      const past=mine.filter(p=>pd(p.planned_date)<=today).sort((a,b)=>b.planned_date.localeCompare(a.planned_date));
+      const next=mine.filter(p=>pd(p.planned_date)>today).sort((a,b)=>a.planned_date.localeCompare(b.planned_date))[0];
+      const last=past[0],n90=past.filter(p=>pd(p.planned_date)>=since90).length;
+      const days=last?Math.round((today-pd(last.planned_date))/864e5):null;
+      return {t,last,next,n90,days}}).sort((a,b)=>(b.days??1e9)-(a.days??1e9));
+    const mx=Math.max(1,...rows.map(r=>r.n90));
+    return `<div class="queue x-${x}" style="margin-top:0"><h3>${esc(EXEC[x])}</h3><div class="scroll"><table class="tb2 stack"><thead><tr><th>Topic</th><th>Last covered</th><th>Last 90 days</th><th>Next planned</th></tr></thead><tbody>${rows.map(r=>`<tr>
+      <td><b>${esc(r.t)}</b></td>
+      <td>${r.last?`<span class="${r.days>=30?'tstale':''}">${esc(fmt(r.last.planned_date))} · ${r.days===0?'today':r.days+' days ago'}</span><div class="muted small" style="cursor:pointer" data-open="${esc(r.last.id)}">${esc(postTitle(r.last))}</div>`:'<span class="tstale">Not covered yet</span>'}</td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="tbar" style="width:${Math.round(r.n90/mx*120)}px"></div><span>${r.n90}</span></div></td>
+      <td>${r.next?`<span style="cursor:pointer" data-open="${esc(r.next.id)}">${esc(fmt(r.next.planned_date))}</span>`:'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div></div>`}).join('<div style="height:24px"></div>')}
+function renderHistory(){$$('#hView button').forEach(b=>b.classList.toggle('on',b.dataset.v===hView));const cal=hView==='cal',tp=hView==='topics';$('#hList').hidden=cal||tp;$('#hCal').hidden=!cal;$('#hTop').hidden=!tp;
+  $$('#v-history .ftools').forEach(f=>f.hidden=tp);$('#csvBtn').hidden=$('#csvDl').hidden=tp;
+  if(tp){renderTopics();selBar();return}
+  if(cal){renderCal();return}
   const rs=histRows();const n=Math.max(1,Math.ceil(rs.length/HP));hPage=Math.min(hPage,n-1);
   const page=rs.slice(hPage*HP,hPage*HP+HP),w=canWrite();
   const pickable=page.filter(p=>SENDABLE.includes(p.status));
@@ -973,21 +1049,25 @@ async function setPostImage(p,file){const old=p.image_path;let path=null;
 /* ---------------- original composer ---------------- */
 let cx='chris',cFile=null,cDateTouched=false;
 const LS='desk-composer';
-function composerDefaults(){if(!cDateTouched)$('#cDate').value=openSlot(cx,'original');$('#cCount').textContent=`${$('#cDraft').value.length} / 3,000 characters`;
+function composerDefaults(){if(!cDateTouched)$('#cDate').value=openSlot(cx,'original');$('#cCount').textContent=`${$('#cDraft').value.length} / 3,000 characters`;setTimeout(composerExtras);
   drawImg($('#cImg'),cFile?URL.createObjectURL(cFile):'',true,{pick:f=>{cFile=f;composerDefaults()},remove:()=>{cFile=null;composerDefaults()}});renderOriginals()}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({cx,topic:$('#cTopic').value,draft:$('#cDraft').value}))}catch(e){}}
 try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){cx=d.cx||'chris';$('#cTopic').value=d.topic||'';$('#cDraft').value=d.draft||''}}catch(e){}
 $$('#cExec button').forEach(b=>b.classList.toggle('on',b.dataset.x===cx));
 $('#cExec').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cx=b.dataset.x;$$('#cExec button').forEach(x=>x.classList.toggle('on',x===b));saveLocal();composerDefaults()});
 $('#cDate').addEventListener('input',()=>{cDateTouched=true});
-['cTopic','cDraft'].forEach(i=>$('#'+i).addEventListener('input',()=>{saveLocal();$('#cCount').textContent=`${$('#cDraft').value.length} / 3,000 characters`}));
+let cTopics=null;
+function composerExtras(){const p={id:'~c',exec:cx,kind:'original',topic:$('#cTopic').value,draft:$('#cDraft').value,planned_date:$('#cDate').value,topics:cTopics};
+  topicBox($('#cTopicsBox'),p,true,list=>{cTopics=list;composerExtras()});renderPreview($('#cPrev'),cx,$('#cDraft').value,cFile?URL.createObjectURL(cFile):'')}
+['cTopic','cDraft'].forEach(i=>$('#'+i).addEventListener('input',()=>{saveLocal();$('#cCount').textContent=`${$('#cDraft').value.length} / 3,000 characters`;composerExtras()}));
+$('#cDate').addEventListener('input',()=>composerExtras());
 async function saveComposer(open){const topic=$('#cTopic').value.trim(),draft=$('#cDraft').value;
   if(!topic&&!draft.trim())return toast('Add a topic or some text first.');
   const btns=[$('#cSave'),$('#cSaveOpen')];btns.forEach(b=>b.disabled=true);
-  try{const p=await createPost(cx,'original',{topic,draft,planned_date:$('#cDate').value||undefined,status:draft.trim()?'drafting':'idea'},undefined,true);
+  try{const p=await createPost(cx,'original',{topic,draft,planned_date:$('#cDate').value||undefined,status:draft.trim()?'drafting':'idea',...(cTopics&&cTopics.length?{topics:cTopics}:{})},undefined,true);
     if(!p)return;
     if(cFile){try{const path=await api.uploadImage(p.id,cFile);await api.savePost({id:p.id,image_path:path})}catch(e){toast('Saved, but the image did not upload: '+e.message)}}
-    $('#cTopic').value='';$('#cDraft').value='';cFile=null;cDateTouched=false;saveLocal();composerDefaults();
+    $('#cTopic').value='';$('#cDraft').value='';cFile=null;cTopics=null;cDateTouched=false;saveLocal();composerDefaults();
     $('#cMsg').textContent=`Saved: ${headTitle(p)}`;
     if(open)location.hash='post-'+p.id;else toast('Draft saved')}
   finally{btns.forEach(b=>b.disabled=false)}}
@@ -1025,6 +1105,81 @@ $('#nList').addEventListener('click',e=>{const b=e.target.closest('[data-idea]')
   toast('Added to your draft. The source link is at the bottom.')});
 function renderOriginals(){const ps=visible().filter(p=>p.kind==='original'&&['idea','drafting','changes_requested','in_review','approved'].includes(p.status)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
   $('#origList').innerHTML=ps.length?`<h3>Original posts in progress</h3>${ps.map(rowHtml).join('')}`:''}
+
+/* ---------------- topics ---------------- */
+let TOPICS={"chris": {"AI security": ["ai security", "securing ai", "ai threats", "ai-driven attack", "ai-powered attack", "prompt injection", "deepfake", "model security", "llm security"], "AI agents": ["ai agent", "agentic", "autonomous agent", "mcp"], "AI governance": ["ai governance", "nist ai rmf", "ai rmf", "eu ai act", "iso 42001", "responsible ai", "shadow ai", "ai policy", "ai risk"], "SOC": ["soc ", "security operations", "soc analyst", "alert fatigue", "detection and response", "incident response"], "Board and execs": ["board", "ciso", "executive", "c-suite", "business risk", "cyber risk"], "Security culture": ["security culture", "awareness training", "phishing", "human risk", "insider threat", "security awareness"], "Team and skills": ["upskill", "reskill", "skills gap", "security team", "talent", "retention", "burnout", "training"], "Breaches and resilience": ["breach", "ransomware", "supply chain", "resilience", "zero trust", "vulnerability", "zero-day"]}, "nick": {"Careers": ["cybersecurity career", "career in cyber", "career change", "career switch", "breaking into", "get into cyber", "first role", "first job"], "Jobs and hiring": ["entry-level", "entry level", "junior", "hiring manager", "job market", "interview", "resume", "recruiter"], "Skills gap": ["skills gap", "talent shortage", "workforce gap", "in-demand skills", "skills"], "Certifications": ["certification", "cert ", "comptia", "security+", "cissp", "oscp", "ceh", "cysa", "secai"], "Hands-on learning": ["home lab", "labs", "homelab", "ctf", "portfolio", "hands-on", "github"], "AI and jobs": ["ai will replace", "replace jobs", "ai jobs", "ai skills", "ai literacy", "learn ai"], "GRC and compliance": ["grc", "compliance", "governance", "regulation", "cmmc", "audit"], "Red teaming": ["red team", "pentest", "penetration test", "ethical hack", "offensive security"]}};
+try{fetch('finder/config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&c.execs){TOPICS=Object.fromEntries(Object.entries(c.execs).map(([k,v])=>[k,v.topics]));renderAll();if(cur)refreshDrawer(false)}}).catch(()=>{})}catch(e){}
+const RECENT_DAYS=14;
+function tagText(x,text){const t=' '+String(text||'').toLowerCase()+' ';const map=TOPICS[x]||{};
+  return Object.keys(map).filter(n=>map[n].some(term=>new RegExp('(?<![a-z0-9])'+term.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t)))}
+const inferred=p=>tagText(p.exec,`${p.topic||''} ${p.draft||''} ${p.source_author?'':''}`);
+const postTopics=p=>Array.isArray(p.topics)&&p.topics.length?p.topics:inferred(p);
+function nearby(p,topics){const d=pd(p.planned_date);if(!d)return [];const out=[];
+  for(const q of S.posts){if(q.id===p.id||q.exec!==p.exec||!q.planned_date||q.status==='stalled')continue;const qd=pd(q.planned_date);const days=Math.round((qd-d)/864e5);
+    if(Math.abs(days)>RECENT_DAYS)continue;const shared=postTopics(q).filter(t=>topics.includes(t));if(shared.length)out.push({q,days,shared})}
+  return out.sort((a,b)=>Math.abs(a.days)-Math.abs(b.days))}
+function topicBox(box,p,editable,onChange){const x=p.exec,all=Object.keys(TOPICS[x]||{});const chosen=Array.isArray(p.topics)&&p.topics.length?p.topics:null;const inf=inferred(p);const cur2=chosen||inf;
+  const near=nearby(p,cur2);
+  box.innerHTML=`<div class="tl"><label>Topics</label><span class="muted small">${chosen?'':inf.length?'Suggested from the text. Click to adjust.':'Pick the topics this post covers.'}</span></div>
+   <div class="tcs">${all.map(t=>`<button type="button" class="${cur2.includes(t)?(chosen?'on':'on sug'):''}" data-tp="${esc(t)}" ${editable?'':'disabled'} aria-pressed="${cur2.includes(t)}">${esc(t)}</button>`).join('')}</div>
+   ${near.length?`<div class="tw"><b>Covered recently:</b> ${near.slice(0,3).map(n=>`${esc(andList(n.shared))} in ${esc(postTitle(n.q))} (${esc(fmt(n.q.planned_date))}, ${n.days===0?'same day':Math.abs(n.days)+' days '+(n.days<0?'before':'after')})`).join('; ')}</div>`:''}`;
+  box.onclick=e=>{const b=e.target.closest('[data-tp]');if(!b||!editable)return;const t=b.dataset.tp;const base=(chosen||inf).slice();const i=base.indexOf(t);i<0?base.push(t):base.splice(i,1);onChange(base)}}
+
+/* ---------------- snippets ---------------- */
+const SNIP_DEFAULT=[
+  {label:'Start here: Cybrary',for:'both',text:'Consider it, then start here: cybrary.it'},
+  {label:'Course: Data security',for:'nick',text:'• Data security: cybrary.it/course/data-security'},
+  {label:'Course: Identity and access management',for:'nick',text:'• Identity and access management: cybrary.it/course/access-control-and-identity-management'},
+  {label:'Course: Vulnerability management',for:'nick',text:'• Vulnerability management: cybrary.it/course/cysa-vulnerability-management'},
+  {label:'Course: Intro to cyber threat intelligence',for:'nick',text:'• Threat detection and response: cybrary.it/course/intro-cyber-threat-intelligence'},
+  {label:'Course: Cryptography basics',for:'both',text:'cybrary.it/course/cryptography-basics'}];
+const snippets=()=>Array.isArray(S.settings.snippets)?S.settings.snippets:SNIP_DEFAULT;
+let snipMenu=null;
+function closeSnip(){if(snipMenu){snipMenu.remove();snipMenu=null}}
+document.addEventListener('mousedown',e=>{if(snipMenu&&!snipMenu.contains(e.target)&&!e.target.closest('.snipbtn'))closeSnip()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&snipMenu){closeSnip();e.stopImmediatePropagation()}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('.snipbtn');if(!b)return;if(snipMenu){closeSnip();return}
+  const ta=$('#'+b.dataset.snip);if(ta.readOnly||ta.disabled)return;const x=b.dataset.snip==='cDraft'?cx:(cur&&cur.exec);
+  const list=snippets().filter(sn=>!sn.for||sn.for==='both'||sn.for===x);
+  const st=ta.selectionStart??ta.value.length,en=ta.selectionEnd??st;
+  snipMenu=document.createElement('div');snipMenu.className='snipmenu';snipMenu.setAttribute('role','menu');
+  snipMenu.innerHTML=list.length?list.map((sn,i)=>`<button type="button" role="menuitem" data-si="${i}"><b>${esc(sn.label)}</b><small>${esc(sn.text.replace(/\s+/g,' '))}</small></button>`).join(''):`<div class="none">No snippets yet${canWrite()&&me.role==='admin'?'. Add some under Settings > Snippets.':'.'}</div>`;
+  const host=b.closest('.pane')||document.body;host.appendChild(snipMenu);
+  const r=b.getBoundingClientRect(),hr=host===document.body?{top:-scrollY,left:-scrollX}:host.getBoundingClientRect();
+  snipMenu.style.top=(r.bottom-hr.top+(host===document.body?0:host.scrollTop)+4)+'px';snipMenu.style.left=Math.max(8,r.right-hr.left-snipMenu.offsetWidth)+'px';
+  snipMenu.onclick=ev=>{const it=ev.target.closest('[data-si]');if(!it)return;const sn=list[+it.dataset.si];
+    const before=ta.value.slice(0,st),pre=before&&!/\s$/.test(before)?' ':'';ta.setRangeText(pre+sn.text,st,en,'end');ta.focus();ta.dispatchEvent(new Event('input',{bubbles:true}));closeSnip()};
+  snipMenu.querySelector('button')?.focus()});
+let snEdit=-1;
+function renderSnippets(){const l=snippets();const F2={both:'Chris and Nick',chris:'Chris',nick:'Nick'};
+  $('#snipList').innerHTML=`<table class="stack team"><thead><tr><th>Name</th><th>For</th><th>Text</th><th></th></tr></thead><tbody>${l.map((sn,i)=>`<tr><td>${esc(sn.label)}</td><td>${esc(F2[sn.for||'both'])}</td><td style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px">${esc(sn.text)}</td><td style="white-space:nowrap"><button type="button" data-sne="${i}">Edit</button> <button type="button" data-snr="${i}">Remove</button></td></tr>`).join('')}</tbody></table>`}
+async function saveSnips(l,msg){try{await api.saveSetting('snippets',l);renderSnippets();toast(msg)}catch(e){toast(e.message)}}
+$('#snipList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const l=snippets().slice();
+  if(b.dataset.snr){const [x]=l.splice(+b.dataset.snr,1);saveSnips(l,`Removed ${x.label}`)}
+  if(b.dataset.sne){snEdit=+b.dataset.sne;const sn=l[snEdit];$('#snLabel').value=sn.label;$('#snFor').value=sn.for||'both';$('#snText').value=sn.text;$('#snSave').textContent='Save changes';$('#snCancel').hidden=false;$('#snLabel').focus()}});
+$('#snCancel').onclick=()=>{snEdit=-1;$('#snipForm').reset();$('#snSave').textContent='Add snippet';$('#snCancel').hidden=true};
+$('#snipForm').addEventListener('submit',e=>{e.preventDefault();const sn={label:$('#snLabel').value.trim(),for:$('#snFor').value,text:$('#snText').value};if(!sn.label||!sn.text.trim())return;
+  const l=snippets().slice();if(snEdit>=0)l[snEdit]=sn;else l.push(sn);saveSnips(l,snEdit>=0?'Snippet updated':'Snippet added');$('#snCancel').onclick()});
+
+/* ---------------- LinkedIn "see more" preview ---------------- */
+const LI_W={desktop:552,phone:360};
+let liMode='desktop';try{liMode=localStorage.getItem('desk-limode')||'desktop'}catch(e){}
+const liMeasure=document.createElement('div');liMeasure.className='limeasure';document.body.appendChild(liMeasure);
+function foldIndex(text,width){liMeasure.style.width=width+'px';liMeasure.textContent=text;const max=60;if(liMeasure.offsetHeight<=max+1)return text.length;
+  let lo=0,hi=text.length;while(lo<hi){const mid=(lo+hi+1)>>1;liMeasure.textContent=text.slice(0,mid)+'…more';if(liMeasure.offsetHeight<=max+1)lo=mid;else hi=mid-1}return lo}
+const prevT={};
+function renderPreview(el,x,text,img){clearTimeout(prevT[el.id]);prevT[el.id]=setTimeout(()=>drawPreview(el,x,text,img),120)}
+function drawPreview(el,x,text,img){if(!el||!x)return;const inner=LI_W[liMode]-34;const t=text||'';
+  const fold=foldIndex(t,inner),cut=fold<t.length;const firstLine=t.split('\n')[0];
+  const AV={chris:'var(--chris)',nick:'var(--nick)'};
+  el.innerHTML=`<div class="lipbar"><div class="seg" role="group" aria-label="Preview size"><button type="button" data-lim="desktop" class="${liMode==='desktop'?'on':''}">Desktop</button><button type="button" data-lim="phone" class="${liMode==='phone'?'on':''}">Phone</button></div>
+    <span class="lipstat">${t.trim()?cut?`<b>${fold}</b> characters show before "…more"${fold<80?' <span class="warn">— the hook is very short</span>':''}`:'The whole post shows without "…more"':'Start writing to see the preview'}</span></div>
+    <div class="licard" style="width:${LI_W[liMode]}px"><div class="lh"><div class="av" style="background:${AV[x]}">${esc(EXEC[x].split(' ').map(w=>w[0]).join(''))}</div><div><div class="nm">${esc(EXEC[x])}</div><div class="hd">Cybrary · 1st</div><div class="hd">Now · 🌐</div></div></div>
+    <div class="tx">${t.trim()?esc(cut?t.slice(0,fold).replace(/\s+$/,''):t)+(cut?'<span class="more" data-liexp>…more</span>':''):'<span class="empty2">Your post appears here.</span>'}</div>${img?`<img src="${esc(img)}" alt="">`:''}</div>`;
+  el.querySelector('[data-liexp]')?.addEventListener('click',()=>{el.querySelector('.tx').textContent=t});
+  el.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{liMode=b.dataset.lim;try{localStorage.setItem('desk-limode',liMode)}catch(e){}drawAllPreviews()})}
+async function drawAllPreviews(){if($('#cPrev')&&!$('#sub-original').hidden)drawPreview($('#cPrev'),cx,$('#cDraft').value,cFile?URL.createObjectURL(cFile):'');
+  if(cur&&$('#drawer').classList.contains('on')){const img=cur.image_path?await api.imageUrl(cur.image_path):'';drawPreview($('#pPrev'),cur.exec,$('#pDraft').value,img)}}
 
 /* ---------------- comments on the draft ---------------- */
 let CM=[],cmShowClosed=false,cmActive=null,cmOff=false;
@@ -1102,6 +1257,9 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
   $('#pTitle').textContent=headTitle(p);$('#pDoc').textContent=docTitle(p);
   if(full)for(const [id,k] of Object.entries(F)){const el=$('#'+id);if(document.activeElement!==el)el.value=p[k]??'';if(id==='pDraft'){el.disabled=false;el.readOnly=!w}else el.disabled=!w}
   sizeDraft();drawMarks();
+  topicBox($('#pTopicsBox'),p,w&&!p._pending||w,list=>{edit('topics',list)});
+  (async()=>{const img=p.image_path?await api.imageUrl(p.image_path):'';renderPreview($('#pPrev'),p.exec,$('#pDraft').value,img)})();
+  $('#pSnipBtn').hidden=!w;
   $('#pSrc').style.display=p.kind==='response'?'':'none';
   if(full&&p.kind==='response'){const ta=$('#pSrcText');requestAnimationFrame(()=>{ta.style.height='';ta.style.height=Math.min(ta.scrollHeight+4,innerHeight*.7)+'px'})}
   const u=safeUrl(p.source_url);$('#pOpen').style.display=u?'':'none';if(u)$('#pOpen').href=u;
@@ -1134,7 +1292,7 @@ async function loadMail(){if(!cur||cur._pending){$('#pMail').innerHTML='';return
 async function loadNotes(){loadMail();loadComments();if(!cur)return;if(cur._pending){$('#pNotes').innerHTML='<p class="muted small">Notes start once the post is saved.</p>';return}const id=cur.id;const ns=await api.notes(id);if(!cur||cur.id!==id)return;
   const K={approved:'Approved',changes:'Asked for changes',sent:'Sent for approval',reminded:'Sent a reminder',note:''};
   $('#pNotes').innerHTML=ns.map(n=>`<div class="note"><div class="by">${esc((S.members.find(m=>m.email===n.author)||{}).name||n.author)} · ${esc(new Date(n.created_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}${K[n.kind]?' · <strong>'+esc(K[n.kind])+'</strong>':''}</div>${n.body?`<div style="white-space:pre-line">${esc(n.body)}</div>`:''}</div>`).join('')||'<p class="muted small">No notes yet.</p>'}
-function edit(k,v){if(k==='week')v=v===''?null:+v;if(['planned_date','posted_date','source_url','live_url','source_author','source_text'].includes(k)&&v==='')v=null;
+function edit(k,v){if(k==='week')v=v===''?null:+v;if(k==='topics'&&Array.isArray(v)&&!v.length)v=null;if(['planned_date','posted_date','source_url','live_url','source_author','source_text'].includes(k)&&v==='')v=null;
   cur[k]=v;dirty[k]=v;
   if(k==='planned_date'&&v&&!('week' in dirty)){const wk=nextWeekNum(cur.exec,v);if(wk&&wk!==cur.week){cur.week=wk;dirty.week=wk;$('#pWeek').value=wk}}
   if(k==='source_author'&&cur.kind==='response'&&(!cur.topic||/^Response to /.test(cur.topic))){cur.topic='Response to '+(v||'');dirty.topic=cur.topic;$('#pTopic').value=cur.topic}
@@ -1243,7 +1401,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))closeModal();else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();renderSnippets();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#snipSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
 
 /* ---------------- start ---------------- */
