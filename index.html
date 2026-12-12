@@ -105,6 +105,7 @@ main{max-width:1240px;margin:0 auto;padding:20px 16px 80px}
 <style>
 .week{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px}
 .execcol{border:1px solid color-mix(in srgb,var(--x) 25%,var(--line));background:var(--xb);border-radius:14px;padding:18px}
+.wk-send{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px}
 .execcol .slot{border-color:color-mix(in srgb,var(--x) 18%,var(--line))}
 .execcol h3{font-size:24px;margin-bottom:2px}
 .slot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
@@ -248,6 +249,20 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   .mcal .bar2 h3{font-size:24px;min-width:200px}
   .mcal .nav2{display:flex;gap:6px}
   .mcal .nav2 button{min-height:38px}
+  .selbar{position:sticky;bottom:16px;z-index:6;margin:16px auto 0;width:fit-content;max-width:100%;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--ink);color:var(--bg);border-radius:99px;padding:8px 8px 8px 20px;box-shadow:0 10px 30px #0003}
+  .selbar span{font-weight:600}
+  .selbar button.pri{background:var(--bg);color:var(--ink);border-color:var(--bg);border-radius:99px}
+  .selbar button.pri:hover:not(:disabled){background:color-mix(in srgb,var(--bg) 85%,var(--ink))}
+  .selbar button.ghost{color:var(--bg);border-radius:99px}
+  .selbar button.ghost:hover:not(:disabled){background:color-mix(in srgb,var(--bg) 15%,var(--ink))}
+  td.ck,th.ck{width:44px;padding-inline:10px 0}
+  .ck input,.pc .pk{width:18px;height:18px;min-height:0;padding:0;margin:0;accent-color:var(--ink);cursor:pointer}
+  tr.sel td{background:color-mix(in srgb,var(--ink) 5%,var(--bg))}
+  .pc{position:relative}
+  .pc .pk{position:absolute;top:4px;right:4px;width:15px;height:15px}
+  .pc.has-pk .st{padding-right:18px}
+  .pc.sel{outline:2px solid var(--ink);outline-offset:1px}
+  @media(max-width:600px){td.ck{padding-inline:0}}
   .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--soft);margin:0 0 12px}
   .legend span{display:inline-flex;align-items:center;gap:5px}
   .legend i{width:10px;height:10px;border-radius:3px;background:var(--c)}
@@ -261,7 +276,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   .mgrid .day.today .dn{background:var(--ink);color:var(--bg)}
   .mgrid .dn small{display:none;font-weight:400;color:var(--soft);margin-inline-start:6px}
   .pc{display:block;width:100%;text-align:start;min-height:0;padding:4px 6px 4px 8px;border-radius:6px;border:0;border-inline-start:4px solid var(--x);background:color-mix(in srgb,var(--c) 16%,var(--bg));font-size:12px;line-height:1.3;cursor:pointer}
-  .pc:hover:not(:disabled){background:color-mix(in srgb,var(--c) 28%,var(--bg))}
+  .pc:hover{background:color-mix(in srgb,var(--c) 28%,var(--bg))}
   .pc .st{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--c);font-size:11px}
   .pc .st i{width:7px;height:7px;border-radius:50%;background:var(--c)}
   .pc .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
@@ -273,9 +288,10 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
     <div><label for="hStatus">Status</label><select id="hStatus"><option value="">Any</option></select></div>
     <div><label for="hKind">Type</label><select id="hKind"><option value="">Any</option><option value="original">Original</option><option value="response">Response</option></select></div>
   </div>
-  <div id="hList"><table class="stack"><thead><tr><th>Week</th><th>Date</th><th>Exec</th><th>Topic</th><th>Status</th><th>Posted</th></tr></thead><tbody id="hBody"></tbody></table>
+  <div id="hList"><table class="stack"><thead><tr><th class="ck" id="ckHead"></th><th>Week</th><th>Date</th><th>Exec</th><th>Topic</th><th>Status</th><th>Posted</th></tr></thead><tbody id="hBody"></tbody></table>
   <div class="pager"><span class="muted small" id="hCount"></span><button id="hPrev">Previous</button><button id="hNext">Next</button></div></div>
   <div id="hCal" class="mcal" hidden></div>
+  <div class="selbar" id="selBar" hidden role="region" aria-label="Selected posts"><span id="selCount"></span><button type="button" class="pri" id="selSend">Send for approval</button><button type="button" class="ghost" id="selClear">Clear</button></div>
 </section>
 
 <style>
@@ -328,7 +344,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   </style>
   <section id="mailSec">
     <h3>Approval emails</h3>
-    <p class="muted small" style="margin:0">What Chris and Nick get when you send a post for approval or remind them. Click a placeholder to insert it where your cursor is; it's filled in for each post.</p>
+    <p class="muted small" style="margin:0">What Chris and Nick get when you send posts for approval or remind them. When you send several of one person's posts at once, they get the "several posts" email. Click a placeholder to insert it where your cursor is; it's filled in for each post.</p>
     <div id="tplList"></div>
   </section>
   <section>
@@ -485,7 +501,7 @@ const api=DEMO?{
   async deleteMember(e){S.members=S.members.filter(m=>m.email!==e)},
   imgs:{},
   async queueEmail(r){S.outbox.unshift({...r,id:S.outbox.length+1,created_at:new Date().toISOString(),sent_at:new Date().toISOString()})},
-  async outbox(id){return S.outbox.filter(r=>r.post_id===id)},
+  async outbox(id){return S.outbox.filter(r=>r.post_id===id||(r.post_ids||[]).includes(id))},
   async saveSetting(k,v){S.settings[k]=v},
   async uploadImage(id,file){const path=`${id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,'_')}`;this.imgs[path]=URL.createObjectURL(file);return path},
   async imageUrl(path){return this.imgs[path]||''},
@@ -524,8 +540,9 @@ const api=DEMO?{
   async saveMember(m){const {error}=await sb.from('members').upsert({...m,email:m.email.toLowerCase()});if(error)throw error;const {data}=await sb.from('members').select('*');S.members=data},
   async deleteMember(e){const {error}=await sb.from('members').delete().eq('email',e);if(error)throw error;S.members=S.members.filter(m=>m.email!==e)},
   urls:{},
-  async queueEmail(r){const {error}=await sb.from('email_outbox').insert({...r,created_by:me.email});if(error)throw Error(/email_outbox/.test(error.message)?'Email isn\'t set up yet: run update_4.sql in Supabase.':error.message)},
-  async outbox(id){const {data}=await sb.from('email_outbox').select('*').eq('post_id',id).order('id',{ascending:false}).limit(5);return data||[]},
+  async queueEmail(r){const {error}=await sb.from('email_outbox').insert({...r,created_by:me.email});if(error)throw Error(/post_ids/.test(error.message)?'Run update_5.sql in Supabase to send several posts in one email.':/email_outbox/.test(error.message)?'Email isn\'t set up yet: run update_4.sql in Supabase.':error.message)},
+  async outbox(id){let {data,error}=await sb.from('email_outbox').select('*').or(`post_id.eq.${id},post_ids.cs.{${id}}`).order('id',{ascending:false}).limit(5);
+    if(error)({data}=await sb.from('email_outbox').select('*').eq('post_id',id).order('id',{ascending:false}).limit(5));return data||[]},
   async saveSetting(k,v){const {error}=await sb.from('app_settings').upsert({key:k,value:v,updated_at:new Date().toISOString(),updated_by:me.email});if(error)throw error;S.settings[k]=v},
   async uploadImage(id,file){const path=`${id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,'_')}`;const {error}=await sb.storage.from('post-images').upload(path,file,{contentType:file.type});if(error)throw error;return path},
   async imageUrl(path){const c=this.urls[path];if(c&&c.exp>Date.now())return c.url;const {data,error}=await sb.storage.from('post-images').createSignedUrl(path,3600);if(error)return '';this.urls[path]={url:data.signedUrl,exp:Date.now()+3e6};return data.signedUrl},
@@ -583,7 +600,9 @@ function renderWeek(){
     const slot=k=>{const p=ps.find(q=>q.kind===k);const kl=k==='original'?'Original':'Response';
       if(!p)return `<div class="slot"><span class="kind">${kl}</span><span class="muted">Nothing planned yet</span>${canWrite()?`<button data-add="${x}:${k}">Add</button>`:'<span></span>'}</div>`;
       return `<div class="slot"><span class="kind">${kl}</span><span class="t" data-open="${esc(p.id)}">${esc(postTitle(p))}</span>${chip(p.status)}<span class="meta">${esc(fmt(p.planned_date))}${p.week?' · Week '+esc(p.week):''}${p.status==='changes_requested'?' · '+esc(FIRST[x])+' asked for changes':''}</span><div style="grid-column:1/4">${stepsBar(p.status)}</div></div>`};
-    return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small" style="margin:0 0 6px">${x==='chris'?'Security leaders and buyers':'Learners, practitioners and career-changers'}</p>${slot('original')}${slot('response')}</div>`}).join('');
+    const ready=ps.filter(p=>SENDABLE.includes(p.status));
+    const sendBtn=canWrite()&&ready.length?`<button type="button" class="use x-${x} wk-send" data-weeksend="${x}">${ready.length===1?'Send for approval':`Send ${ready.length===2?'both':ready.length} for approval`}</button>`:'';
+    return `<div class="execcol x-${x}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap"><h3>${esc(EXEC[x])}</h3>${sendBtn}</div><p class="muted small" style="margin:0 0 6px">${x==='chris'?'Security leaders and buyers':'Learners, practitioners and career-changers'}</p>${slot('original')}${slot('response')}</div>`}).join('');
   const inRev=S.posts.filter(p=>p.status==='in_review'&&(execF==='all'||p.exec===execF)).sort((a,b)=>(waitingSince(a)||0)-(waitingSince(b)||0));
   let q='';
   if(me.role==='approver'){const mine=inRev.filter(p=>p.exec===me.exec);if(mine.length)q=`<div class="queue" style="margin:0 0 24px"><h3>Waiting for your approval</h3>${mine.map(rowHtml).join('')}</div>`}
@@ -643,6 +662,16 @@ let hView='list',calM=null;
 try{hView=localStorage.getItem('desk-hview')||'list'}catch(e){}
 function setHView(v){hView=v;try{localStorage.setItem('desk-hview',v)}catch(e){}renderHistory()}
 $('#hView').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setHView(b.dataset.v)});
+const SEL=new Set();
+const SENDABLE=['idea','drafting','changes_requested'];
+function selBar(){for(const id of [...SEL])if(!S.posts.some(p=>p.id===id))SEL.delete(id);
+  const n=SEL.size;$('#selBar').hidden=!n||!canWrite();$('#selCount').textContent=`${n} post${n===1?'':'s'} selected`}
+function togglePick(id,on){on?SEL.add(id):SEL.delete(id);if(hView==='cal')renderCal();else renderHistory();selBar()}
+$('#v-history').addEventListener('click',e=>{const c=e.target.closest('[data-pick]');if(c){e.stopPropagation();togglePick(c.dataset.pick,c.checked);return}
+  if(e.target.id==='ckAll'){e.stopPropagation();const rs=histRows().slice(hPage*HP,hPage*HP+HP).filter(p=>SENDABLE.includes(p.status));rs.forEach(p=>e.target.checked?SEL.add(p.id):SEL.delete(p.id));renderHistory()}},true);
+$('#hCal').addEventListener('keydown',e=>{const c=e.target.closest('.pc');if(c&&(e.key==='Enter'||e.key===' ')&&e.target===c){e.preventDefault();c.click()}});
+$('#selClear').onclick=()=>{SEL.clear();renderHistory()};
+$('#selSend').onclick=()=>sendBatch(S.posts.filter(p=>SEL.has(p.id)),()=>renderHistory());
 function renderCal(){const rs=histRows().filter(p=>p.planned_date);
   if(!calM){const t=new Date();calM=new Date(t.getFullYear(),t.getMonth(),1)}
   const y=calM.getFullYear(),m=calM.getMonth(),start=new Date(y,m,1);start.setDate(1-start.getDay());
@@ -650,16 +679,20 @@ function renderCal(){const rs=histRows().filter(p=>p.planned_date);
   const order={chris:0,nick:1};const today=iso(new Date());
   let cells='';for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);if(i===35&&d.getMonth()!==m)break;
     const ps=(by[k]||[]).sort((a,b)=>order[a.exec]-order[b.exec]||a.kind.localeCompare(b.kind));
-    cells+=`<div class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}${ps.length?'':' none'}"><span class="dn">${d.getDate()}<small>${esc(d.toLocaleDateString(undefined,{weekday:'long',month:'short'}))}</small></span>${ps.map(p=>`<button type="button" class="pc x-${esc(p.exec)}" style="--c:var(--st-${esc(p.status)})" data-open="${esc(p.id)}" title="${esc(EXEC[p.exec]+' · '+(p.kind==='response'?'Response':'Original')+' · '+SL[p.status]+'\n'+headTitle(p))}"><span class="st"><i></i>${esc(SL[p.status])} · ${esc(FIRST[p.exec])}</span><span class="tt">${esc(postTitle(p))}</span></button>`).join('')}</div>`}
+    cells+=`<div class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}${ps.length?'':' none'}"><span class="dn">${d.getDate()}<small>${esc(d.toLocaleDateString(undefined,{weekday:'long',month:'short'}))}</small></span>${ps.map(p=>{const pk=canWrite()&&SENDABLE.includes(p.status);return `<div class="pc x-${esc(p.exec)}${pk?' has-pk':''}${SEL.has(p.id)?' sel':''}" style="--c:var(--st-${esc(p.status)})" data-open="${esc(p.id)}" role="button" tabindex="0" title="${esc(EXEC[p.exec]+' · '+(p.kind==='response'?'Response':'Original')+' · '+SL[p.status]+'\n'+headTitle(p))}">${pk?`<input type="checkbox" class="pk" data-pick="${esc(p.id)}" aria-label="Select ${esc(headTitle(p))}" ${SEL.has(p.id)?'checked':''}>`:''}<span class="st"><i></i>${esc(SL[p.status])} · ${esc(FIRST[p.exec])}</span><span class="tt">${esc(postTitle(p))}</span></div>`}).join('')}</div>`}
   const inMonth=rs.filter(p=>{const d=pd(p.planned_date);return d.getFullYear()===y&&d.getMonth()===m}).length;
+  selBar();
   $('#hCal').innerHTML=`<div class="bar2"><h3>${esc(MONTHS[m])} ${y}</h3><span class="muted small">${inMonth} post${inMonth===1?'':'s'} this month</span><div class="nav2"><button type="button" data-cm="-1" aria-label="Previous month">‹ Prev</button><button type="button" data-cm="0">Today</button><button type="button" data-cm="1" aria-label="Next month">Next ›</button></div></div>
     <div class="legend">${STATUSES.map(([k,l])=>`<span style="--c:var(--st-${k})"><i></i>${esc(l)}</span>`).join('')}<span class="x-chris"><b></b>Chris</span><span class="x-nick"><b></b>Nick</span></div>
     <div class="mgrid">${WD.map((_,i)=>`<div class="dow">${esc(new Date(2023,0,1+i).toLocaleDateString(undefined,{weekday:'short'}))}</div>`).join('')}${cells}</div>`}
 $('#hCal').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;const v=+b.dataset.cm;if(v===0){const t=new Date();calM=new Date(t.getFullYear(),t.getMonth(),1)}else calM=new Date(calM.getFullYear(),calM.getMonth()+v,1);renderCal()});
 function renderHistory(){$$('#hView button').forEach(b=>b.classList.toggle('on',b.dataset.v===hView));const cal=hView==='cal';$('#hList').hidden=cal;$('#hCal').hidden=!cal;if(cal){renderCal();return}
   const rs=histRows();const n=Math.max(1,Math.ceil(rs.length/HP));hPage=Math.min(hPage,n-1);
-  $('#hBody').innerHTML=rs.slice(hPage*HP,hPage*HP+HP).map(p=>`<tr data-open="${esc(p.id)}"><td>${esc(p.week??'')}</td><td>${esc(fmt(p.planned_date))}</td><td>${xchip(p.exec)}</td><td>${esc(postTitle(p))}</td><td>${chip(p.status)}</td><td>${esc(fmt(p.posted_date))}</td></tr>`).join('');
-  $('#hCount').textContent=`${rs.length} posts · page ${hPage+1} of ${n}`;$('#hPrev').disabled=hPage===0;$('#hNext').disabled=hPage>=n-1}
+  const page=rs.slice(hPage*HP,hPage*HP+HP),w=canWrite();
+  const pickable=page.filter(p=>SENDABLE.includes(p.status));
+  $('#ckHead').innerHTML=w&&pickable.length?`<input type="checkbox" id="ckAll" aria-label="Select every post on this page that can go out for approval" ${pickable.every(p=>SEL.has(p.id))?'checked':''}>`:'';
+  $('#hBody').innerHTML=page.map(p=>`<tr data-open="${esc(p.id)}"${SEL.has(p.id)?' class="sel"':''}><td class="ck" data-l="Select">${w&&SENDABLE.includes(p.status)?`<input type="checkbox" data-pick="${esc(p.id)}" aria-label="Select ${esc(headTitle(p))}" ${SEL.has(p.id)?'checked':''}>`:''}</td><td>${esc(p.week??'')}</td><td>${esc(fmt(p.planned_date))}</td><td>${xchip(p.exec)}</td><td>${esc(postTitle(p))}</td><td>${chip(p.status)}</td><td>${esc(fmt(p.posted_date))}</td></tr>`).join('');
+  $('#hCount').textContent=`${rs.length} posts · page ${hPage+1} of ${n}`;$('#hPrev').disabled=hPage===0;$('#hNext').disabled=hPage>=n-1;selBar()}
 ['hQ','hStatus','hKind'].forEach(i=>$('#'+i).addEventListener('input',()=>{hPage=0;renderHistory()}));
 $('#hPrev').onclick=()=>{hPage--;renderHistory()};$('#hNext').onclick=()=>{hPage++;renderHistory()};
 const SHEET_STATUS={idea:'Not started',drafting:'Drafting',in_review:'Approving',changes_requested:'Approving',approved:'Approved',scheduled:'Posted/Scheduled',live:'Posted',stalled:'Stalled'};
@@ -784,16 +817,16 @@ $('#sMinC').addEventListener('change',e=>{setPref('minC',Math.max(0,+e.target.va
 applyPrefs();$('#fMin').value=prefs.minR;$('#fMinC').value=prefs.minC;
 
 /* ---------------- email templates editor ---------------- */
-const TPL_NAMES={email_request:'Approval request',email_reminder:'Reminder'};
+const TPL_NAMES={email_request:'Approval request (one post)',email_request_multi:'Approval request (several posts)',email_reminder:'Reminder'};
 function samplePost(){return S.posts.find(p=>p.status==='in_review'&&p.kind==='response')||S.posts.find(p=>p.status==='in_review')||S.posts[0]||{exec:'chris',kind:'original',planned_date:iso(new Date()),topic:'Sample post',week:1,id:'sample'}}
 function renderTplEditor(){const box=$('#tplList');if(!box||box.dataset.dirty)return;
   box.innerHTML=Object.keys(TPL_NAMES).map(k=>{const t=tpl(k);const custom=!!S.settings[k];return `<div class="tplw" data-k="${k}"><h4>${esc(TPL_NAMES[k])}${custom?'':' <span class="muted small" style="font-weight:400">(default)</span>'}</h4>
     <div><label for="ts-${k}">Subject</label><input id="ts-${k}" class="ts" value="${esc(t.subject)}"></div>
     <div><label for="tb-${k}">Message</label><textarea id="tb-${k}" class="tb">${esc(t.body)}</textarea></div>
-    <div class="phs">${PLACEHOLDERS.map(([n,d])=>`<button type="button" data-ph="${n}" title="${esc(d)}">{${n}}</button>`).join('')}</div>
+    <div class="phs">${(k==='email_request_multi'?PH_MULTI:PLACEHOLDERS).map(([n,d])=>`<button type="button" data-ph="${n}" title="${esc(d)}">{${n}}</button>`).join('')}</div>
     <div class="row2"><button type="button" class="pri" data-tsave>Save</button><button type="button" data-treset>Reset to default</button><span class="muted small" data-tmsg></span></div>
     <details><summary class="small">Preview with a real post</summary><pre class="tprev"></pre></details></div>`}).join('');
-  $$('.tplw').forEach(w=>{let last=w.querySelector('.tb');const prev=()=>{const p=samplePost();w.querySelector('.tprev').textContent='Subject: '+fillTpl(w.querySelector('.ts').value,p)+'\n\n'+fillTpl(w.querySelector('.tb').value,p)};prev();
+  $$('.tplw').forEach(w=>{let last=w.querySelector('.tb');const prev=()=>{const multi=w.dataset.k==='email_request_multi';const p=samplePost();const ps=multi?(S.posts.filter(q=>q.exec===p.exec&&q.planned_date).sort((a,b)=>b.planned_date.localeCompare(a.planned_date)).slice(0,2).reverse()):[p];const f=x=>multi?fillMulti(x,ps.length?ps:[p]):fillTpl(x,p);w.querySelector('.tprev').textContent='Subject: '+f(w.querySelector('.ts').value)+'\n\n'+f(w.querySelector('.tb').value)};prev();
     w.querySelectorAll('.ts,.tb').forEach(f=>{f.addEventListener('focus',()=>last=f);f.addEventListener('input',()=>{box.dataset.dirty='1';w.querySelector('[data-tmsg]').textContent='Unsaved changes';prev()})});
     w.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const k=w.dataset.k;
       if(b.dataset.ph){const f=last,st=f.selectionStart??f.value.length;f.setRangeText('{'+b.dataset.ph+'}',st,f.selectionEnd??st,'end');f.focus();f.dispatchEvent(new Event('input'))}
@@ -919,17 +952,46 @@ for(const [id,k] of Object.entries(F))$('#'+id).addEventListener('input',e=>edit
 $('#pCopyTitle').onclick=async()=>{try{await navigator.clipboard.writeText(docTitle(cur));toast('Title copied')}catch(e){toast(docTitle(cur))}};
 $('#noteForm').addEventListener('submit',async e=>{e.preventDefault();const b=$('#noteIn').value.trim();if(!b)return;try{await api.addNote(cur.id,'note',b);$('#noteIn').value='';loadNotes()}catch(err){toast(err.message)}});
 
-function openModal(title,sub,text,btns,subject){$('#mTitle').textContent=title;$('#mSub').textContent=sub;$('#mText').value=text;$('#mText').style.display=text===null?'none':'';
+let modalDone=null;
+function closeModal(){$('#modal').classList.remove('on');const f=modalDone;modalDone=null;if(f)f()}
+function openModal(title,sub,text,btns,subject,onClose){modalDone=onClose||null;$('#mTitle').textContent=title;$('#mSub').textContent=sub;$('#mText').value=text;$('#mText').style.display=text===null?'none':'';
   $('#mSubjWrap').hidden=subject==null;$('#mSubj').value=subject||'';
   $('#mBtns').innerHTML=btns.map((b,i)=>`<button class="${b.pri?'pri':''}" data-mb="${i}">${esc(b.label)}</button>`).join('')+'<button data-mb="x">Close</button>';
-  $('#mBtns').onclick=async e=>{const i=e.target.dataset.mb;if(i===undefined)return;if(i!=='x'){try{if(await btns[+i].fn($('#mText').value,$('#mSubj').value)===false)return}catch(err){toast(err.message||String(err));return}}$('#modal').classList.remove('on')};
+  $('#mBtns').onclick=async e=>{const i=e.target.dataset.mb;if(i===undefined)return;if(i!=='x'){try{if(await btns[+i].fn($('#mText').value,$('#mSubj').value)===false)return}catch(err){toast(err.message||String(err));return}}closeModal()};
   $('#modal').classList.add('on');setTimeout(()=>{const t=$('#mText');(text!==null?t:$('#mBtns button')).focus({preventScroll:true});t.setSelectionRange(0,0);t.scrollTop=0},30)}
 const kindWord=p=>p.kind==='response'?'response post':'LinkedIn post';
 const TPL_DEFAULT={
   email_request:{subject:'Approval needed: {title} ({date})',body:'Hi {first_name},\n\nYour {post_type} for {date} is ready for your approval:\n\n{week_title}\n\nRead it and approve it (or send it back with a note) here:\n{link}{original_section}\n\nThanks!'},
+  email_request_multi:{subject:'Approval needed: {count} posts ({dates})',body:'Hi {first_name},\n\nYou have {count} posts ready for your approval:\n\n{post_list}\n\nOpen each link to read it and approve it (or send it back with a note).\n\nThanks!'},
   email_reminder:{subject:'Reminder: {title} is waiting for your approval',body:'Hi {first_name},\n\nJust a quick reminder: your {post_type} for {date} is still waiting for your approval (sent {waiting}).\n\n{week_title}\n\nIt only takes a minute to read and approve here:\n{link}\n\nThanks!'}};
 const PLACEHOLDERS=[['first_name','Chris or Nick'],['post_type','"LinkedIn post" or "response post"'],['date','Planned date, e.g. Dec 15'],['title','Post title'],['week_title','Week number + title'],['link','Link to the post in this app'],['original_link','Link to the LinkedIn post being responded to'],['original_section','"The post it responds to:" + link (responses only)'],['waiting','How long ago it was sent, e.g. 2 days ago']];
 const tpl=k=>({...TPL_DEFAULT[k],...(S.settings[k]||{})});
+const PH_MULTI=[['first_name','Chris or Nick'],['count','How many posts'],['dates','The posts\' dates, e.g. Dec 15 and Dec 17'],['post_list','Each post: week, title, date, link (and the post it responds to)']];
+const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':'')+' and '+a[a.length-1];
+function fillMulti(t,ps){const ds=[...new Set(ps.map(p=>p.planned_date).filter(Boolean).sort())].map(fmt);
+  const list=ps.map(p=>{const ol=p.kind==='response'&&safeUrl(p.source_url)?`\n   Responds to: ${p.source_url}`:'';return `• ${headTitle(p)} (${p.kind==='response'?'response':'original'}, ${fmt(p.planned_date)})\n   ${appLink(p.id)}${ol}`}).join('\n\n');
+  const v={first_name:FIRST[ps[0].exec],count:String(ps.length),dates:andList(ds),post_list:list};
+  return t.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)}
+async function markSent(ps){const now=new Date().toISOString();ps.forEach(p=>SEL.delete(p.id));
+  for(const p of ps){await api.savePost({id:p.id,status:'in_review',review_requested_at:now,last_reminded_at:null});await api.addNote(p.id,'sent','')}
+  renderAll();if(cur&&ps.some(p=>p.id===cur.id)){refreshDrawer(true);loadNotes()}}
+async function sendBatch(all,after){if(!canWrite())return;
+  const skip=all.filter(p=>!SENDABLE.includes(p.status)),ps=all.filter(p=>SENDABLE.includes(p.status));
+  if(!ps.length){toast(skip.length?'Those posts are already in review or further along.':'Select some posts first.');return}
+  if(cur){await flush()}
+  const groups=['chris','nick'].map(x=>ps.filter(p=>p.exec===x).sort((a,b)=>(a.planned_date||'').localeCompare(b.planned_date||''))).filter(g=>g.length);
+  const note=skip.length?` ${skip.length} selected post${skip.length===1?' was':'s were'} skipped because ${skip.length===1?'it\'s':'they\'re'} already in review or further along.`:'';
+  let i=0;const next=()=>{if(i>=groups.length){if(after)after();return}const g=groups[i++];const x=g[0].exec;
+    const m=g.length===1?approvalMsg(g[0]):(()=>{const t=tpl('email_request_multi');return {subject:fillMulti(t.subject,g),body:fillMulti(t.body,g)}})();
+    const to=approverOf(x),btns=[];let acted=false;
+    const head=`${g.length} post${g.length===1?'':'s'} for ${FIRST[x]}: ${andList(g.map(postTitle))}.`;
+    if(to)btns.push({label:'Send email',pri:true,fn:async(t,subj)=>{if(!subj.trim()||!t.trim()){toast('Add a subject and a message.');return false}
+      await api.queueEmail({post_id:g[0].id,post_ids:g.map(p=>p.id),kind:'request',to_email:to.email,to_name:to.name,subject:subj.trim(),body:t});await markSent(g);acted=true;toast(DEMO?`Demo: the email to ${FIRST[x]} would go out within a minute`:`Email to ${FIRST[x]} goes out within a minute`)}});
+    btns.push({label:'Copy instead',fn:async t=>{try{await navigator.clipboard.writeText(t)}catch(err){}await markSent(g);acted=true;toast('Copied. Paste it into Slack or your email.')}});
+    openModal(`Send to ${FIRST[x]} for approval`+(groups.length>1?` (${i} of ${groups.length})`:''),
+      (to?`To ${to.name} (${to.email}). Sent from your Google account; replies come to you. `:`${FIRST[x]} isn't on the team list yet, so this can't be emailed. `)+head+' They\'re marked In review once you send or copy this; closing changes nothing.'+(i===1?note:''),
+      m.body,btns,m.subject,()=>setTimeout(next,60))};
+  next()}
 function fillTpl(t,p){const w=waitingSince(p);const ol=p.kind==='response'&&safeUrl(p.source_url)?p.source_url:'';
   const v={first_name:FIRST[p.exec],post_type:kindWord(p),date:fmt(p.planned_date),title:postTitle(p),week_title:headTitle(p),link:appLink(p.id),original_link:ol,original_section:ol?`\n\nThe post it responds to:\n${ol}`:'',waiting:w?daysAgo(w):'recently'};
   return t.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)}
@@ -939,7 +1001,7 @@ function sendModal(p,title,sub,m,kind,after){const to=approverOf(p.exec);
   const done=async how=>{if(after)await after();toast(how)};
   const btns=[];
   if(to)btns.push({label:'Send email',pri:true,fn:async(t,subj)=>{if(!subj.trim()||!t.trim()){toast('Add a subject and a message.');return false}
-    await api.queueEmail({post_id:p.id,kind,to_email:to.email,to_name:to.name,subject:subj.trim(),body:t});await done(DEMO?'Demo: the email would go out within a minute':`Email to ${FIRST[p.exec]} goes out within a minute`);if(cur&&cur.id===p.id)loadNotes()}});
+    await api.queueEmail({post_id:p.id,post_ids:[p.id],kind,to_email:to.email,to_name:to.name,subject:subj.trim(),body:t});await done(DEMO?'Demo: the email would go out within a minute':`Email to ${FIRST[p.exec]} goes out within a minute`);if(cur&&cur.id===p.id)loadNotes()}});
   btns.push({label:'Copy instead',fn:async t=>{try{await navigator.clipboard.writeText(t)}catch(err){}await done('Copied. Paste it into Slack or your email.')}});
   openModal(title,(to?`To ${to.name} (${to.email}). Sent from your Google account; replies come to you. `:`${FIRST[p.exec]} isn't on the team list yet, so this can't be emailed. Add them under Settings > Team. `)+sub,m.body,btns,m.subject)}
 async function remind(p){cur&&cur.id===p.id&&await flush();
@@ -947,7 +1009,8 @@ async function remind(p){cur&&cur.id===p.id&&await flush();
     const now=new Date().toISOString();await api.savePost({id:p.id,last_reminded_at:now});await api.addNote(p.id,'reminded','');
     const fresh=S.posts.find(x=>x.id===p.id)||p;fresh.last_reminded_at=now;renderAll();if(cur&&cur.id===p.id){refreshDrawer(false);loadNotes()}})}
 
-document.addEventListener('click',async e=>{const r=e.target.closest('[data-remind]');if(r){e.stopPropagation();const p=S.posts.find(x=>String(x.id)===r.dataset.remind);if(p)try{await remind(p)}catch(err){toast(err.message)}return}
+document.addEventListener('click',async e=>{const ws=e.target.closest('[data-weeksend]');if(ws){const m=postingWeek();sendBatch(S.posts.filter(p=>p.exec===ws.dataset.weeksend&&inWeek(p,m)&&SENDABLE.includes(p.status)));return}
+  const r=e.target.closest('[data-remind]');if(r){e.stopPropagation();const p=S.posts.find(x=>String(x.id)===r.dataset.remind);if(p)try{await remind(p)}catch(err){toast(err.message)}return}
   const t=e.target.closest('[data-open],[data-add],[data-use],[data-fs],[data-st],[data-rev],[data-act],[data-close],[data-delm],[data-more]');if(!t)return;
   const d=t.dataset;
   try{
@@ -969,7 +1032,7 @@ document.addEventListener('click',async e=>{const r=e.target.closest('[data-remi
   else if(d.delm){await api.deleteMember(d.delm);renderTeam()}
   }catch(err){toast(err.message||String(err))}
 });
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))$('#modal').classList.remove('on');else closeDrawer()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))closeModal();else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
 function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin')renderTplEditor();$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
