@@ -233,7 +233,7 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
     <div class="composer" id="composer">
       <div class="grid">
         <div><label>For</label><div class="seg" id="cExec"><button type="button" data-x="chris" class="on">Chris</button><button type="button" data-x="nick">Nick</button></div></div>
-        <div><label for="cDate">Planned date</label><input id="cDate" type="date"></div>
+        <div><label for="cDate">Draft date</label><input id="cDate" type="date"></div>
       </div>
       <div><label for="cTopic">Topic / headline</label><input id="cTopic" placeholder="What's this post about?"></div>
       <div style="margin-top:14px"><div class="dhead"><label for="cDraft">Post</label><button type="button" class="snipbtn" data-snip="cDraft" aria-haspopup="true">Insert snippet</button></div><div class="emo" data-for="cDraft"></div><textarea id="cDraft" placeholder="Write the post here."></textarea><div class="count" id="cCount"></div></div>
@@ -328,7 +328,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
     <div><label for="hStatus">Status</label><select id="hStatus"><option value="">Any</option></select></div>
     <div><label for="hKind">Type</label><select id="hKind"><option value="">Any</option><option value="original">Original</option><option value="response">Response</option></select></div>
   </div>
-  <div id="hList"><table class="stack"><thead><tr><th class="ck" id="ckHead"></th><th>Week</th><th>Date</th><th>Exec</th><th>Topic</th><th>Status</th><th>Posted</th></tr></thead><tbody id="hBody"></tbody></table>
+  <div id="hList"><table class="stack"><thead><tr><th class="ck" id="ckHead"></th><th>Week</th><th>Drafted</th><th>Exec</th><th>Topic</th><th>Status</th><th>Post date</th></tr></thead><tbody id="hBody"></tbody></table>
   <div class="pager"><span class="muted small" id="hCount"></span><button id="hPrev">Previous</button><button id="hNext">Next</button></div></div>
   <div id="hCal" class="mcal" hidden></div>
   <div id="hTop" hidden></div>
@@ -562,7 +562,7 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
   <div class="grid">
     <div><label for="pExec">Exec</label><select id="pExec"><option value="chris">Chris Murphy</option><option value="nick">Nick Misner</option></select></div>
     <div><label for="pKind">Type</label><select id="pKind"><option value="original">Original thought</option><option value="response">Response / repost</option></select></div>
-    <div><label for="pDate">Planned date</label><input id="pDate" type="date"></div>
+    <div><label for="pDate">Draft date</label><input id="pDate" type="date"></div>
     <div><label for="pWeek">Week</label><input id="pWeek" type="number" min="1"></div>
   </div>
   <div><label for="pTopic">Topic / headline</label><input id="pTopic"></div>
@@ -579,7 +579,7 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
   <div class="cmts" id="pCmts"></div></div>
   <div class="imgbox" id="pImg"></div>
   <div class="grid">
-    <div><label for="pPosted">Posted on</label><input id="pPosted" type="date"></div>
+    <div><label for="pPosted">Post date <span class="muted" style="font-weight:400">(scheduled or posted)</span></label><input id="pPosted" type="date"></div>
     <div style="grid-column:span 2"><label for="pLive">Live post link</label><input id="pLive" type="url"></div>
   </div>
   <div class="small muted" id="pLegacy"></div>
@@ -782,7 +782,7 @@ function renderBoard(){
   const cols=['idea','drafting','changes_requested','in_review','approved','scheduled'];
   $$('[data-new]').forEach(b=>b.hidden=!canWrite());
   $('#board').innerHTML=cols.map(s=>{const ps=visible().filter(p=>p.status===s).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
-    return `<div class="col"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card x-${esc(p.exec)}" data-open="${esc(p.id)}"><div class="meta">${xchip(p.exec)}<span class="muted small">${p.kind==='response'?'Response':'Original'} · ${esc(fmt(p.planned_date))}</span></div><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
+    return `<div class="col"><h4>${chip(s)}<span class="muted">${ps.length}</span></h4>${ps.map(p=>`<div class="card x-${esc(p.exec)}" data-open="${esc(p.id)}"><div class="meta">${xchip(p.exec)}<span class="muted small">${p.kind==='response'?'Response':'Original'} · ${p.posted_date?'Posts '+esc(fmt(p.posted_date)):'Drafted '+esc(fmt(p.planned_date))}</span></div><div class="t">${esc(postTitle(p))}</div>${p.week?`<span class="muted small">Week ${esc(p.week)}</span>`:''}</div>`).join('')||'<p class="muted small" style="margin:6px">Empty</p>'}</div>`}).join('');
 }
 
 /* ---------------- finds ---------------- */
@@ -832,19 +832,19 @@ function renderCal(){const all=histRows(),rs=all.filter(p=>calDate(p)),undated=a
   const order={chris:0,nick:1};const today=iso(new Date());
   let cells='';for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);if(i===35&&d.getMonth()!==m)break;
     const ps=(by[k]||[]).sort((a,b)=>order[a.exec]-order[b.exec]||a.kind.localeCompare(b.kind));
-    cells+=`<div data-day="${k}" class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}${ps.length?'':' none'}"><span class="dn">${d.getDate()}<small>${esc(d.toLocaleDateString(undefined,{weekday:'long',month:'short'}))}</small></span>${ps.map(p=>{const pk=canWrite()&&SENDABLE.includes(p.status);return `<div class="pc x-${esc(p.exec)}${pk?' has-pk':''}${SEL.has(p.id)?' sel':''}" style="--c:var(--st-${esc(p.status)})" data-open="${esc(p.id)}" role="button" tabindex="0" title="${esc(EXEC[p.exec]+' · '+(p.kind==='response'?'Response':'Original')+' · '+SL[p.status]+'\n'+headTitle(p))}">${pk?`<input type="checkbox" class="pk" data-pick="${esc(p.id)}" aria-label="Select ${esc(headTitle(p))}" ${SEL.has(p.id)?'checked':''}>`:''}<span class="st"><i></i>${esc(SL[p.status])} · ${esc(FIRST[p.exec])}${calBy==='posted'&&!p.posted_date?' · <em>planned</em>':''}</span><span class="tt">${esc(postTitle(p))}</span></div>`}).join('')}</div>`}
+    cells+=`<div data-day="${k}" class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}${ps.length?'':' none'}"><span class="dn">${d.getDate()}<small>${esc(d.toLocaleDateString(undefined,{weekday:'long',month:'short'}))}</small></span>${ps.map(p=>{const pk=canWrite()&&SENDABLE.includes(p.status);return `<div class="pc x-${esc(p.exec)}${pk?' has-pk':''}${SEL.has(p.id)?' sel':''}" style="--c:var(--st-${esc(p.status)})" data-open="${esc(p.id)}" role="button" tabindex="0" title="${esc(EXEC[p.exec]+' · '+(p.kind==='response'?'Response':'Original')+' · '+SL[p.status]+'\n'+headTitle(p))}">${pk?`<input type="checkbox" class="pk" data-pick="${esc(p.id)}" aria-label="Select ${esc(headTitle(p))}" ${SEL.has(p.id)?'checked':''}>`:''}<span class="st"><i></i>${esc(SL[p.status])} · ${esc(FIRST[p.exec])}${calBy==='posted'&&!p.posted_date?' · <em>drafted</em>':''}</span><span class="tt">${esc(postTitle(p))}</span></div>`}).join('')}</div>`}
   const inMonth=rs.filter(p=>{const d=pd(calDate(p));return d.getFullYear()===y&&d.getMonth()===m}).length;
   selBar();
-  $('#hCal').innerHTML=`<div class="bar2"><h3>${esc(MONTHS[m])} ${y}</h3><span class="muted small">${inMonth} post${inMonth===1?'':'s'} this month</span><div class="seg" id="calBy" role="group" aria-label="Place posts by"><button type="button" data-cb="posted" class="${calBy==='posted'?'on':''}">Posted date</button><button type="button" data-cb="planned" class="${calBy==='planned'?'on':''}">Planned date</button></div><div class="nav2"><button type="button" data-cm="-1" aria-label="Previous month">‹ Prev</button><button type="button" data-cm="0">Today</button><button type="button" data-cm="1" aria-label="Next month">Next ›</button></div></div>
+  $('#hCal').innerHTML=`<div class="bar2"><h3>${esc(MONTHS[m])} ${y}</h3><span class="muted small">${inMonth} post${inMonth===1?'':'s'} this month</span><div class="seg" id="calBy" role="group" aria-label="Place posts by"><button type="button" data-cb="posted" class="${calBy==='posted'?'on':''}">Post date</button><button type="button" data-cb="planned" class="${calBy==='planned'?'on':''}">Draft date</button></div><div class="nav2"><button type="button" data-cm="-1" aria-label="Previous month">‹ Prev</button><button type="button" data-cm="0">Today</button><button type="button" data-cm="1" aria-label="Next month">Next ›</button></div></div>
     <div class="legend">${STATUSES.map(([k,l])=>`<span style="--c:var(--st-${k})"><i></i>${esc(l)}</span>`).join('')}<span class="x-chris"><b></b>Chris</span><span class="x-nick"><b></b>Nick</span></div>
-    ${calBy==='posted'?'<p class="muted small" style="margin:-4px 0 10px">Posts show on the day they went out. Posts that haven\'t gone out yet show on their planned date and are marked <i>planned</i>.</p>':'<p class="muted small" style="margin:-4px 0 10px">Posts show on their planned date.</p>'}
+    ${calBy==='posted'?'<p class="muted small" style="margin:-4px 0 10px">Posts show on their post date (scheduled or already posted). Posts without one yet show on the day they were drafted and are marked <i>drafted</i>.</p>':'<p class="muted small" style="margin:-4px 0 10px">Posts show on the day they were drafted.</p>'}
     ${undated.length?`<p class="small" style="margin:0 0 10px">Not on the calendar (no date): ${undated.map(p=>`<a href="#post-${esc(p.id)}">${esc(headTitle(p))}</a>`).join(', ')}</p>`:''}
     <div class="mgrid">${WD.map((_,i)=>`<div class="dow">${esc(new Date(2023,0,1+i).toLocaleDateString(undefined,{weekday:'short'}))}</div>`).join('')}${cells}</div>`}
 $('#hCal').addEventListener('click',e=>{const cb=e.target.closest('[data-cb]');if(cb){calBy=cb.dataset.cb;try{localStorage.setItem('desk-calby',calBy)}catch(err){}renderCal();return}
   const b=e.target.closest('[data-cm]');if(!b)return;const v=+b.dataset.cm;if(v===0){const t=new Date();calM=new Date(t.getFullYear(),t.getMonth(),1)}else calM=new Date(calM.getFullYear(),calM.getMonth()+v,1);renderCal()});
 function renderTopics(){const execs=execF==='all'?['chris','nick']:[execF];const today=new Date();today.setHours(0,0,0,0);
   const since90=new Date(today);since90.setDate(since90.getDate()-90);
-  $('#hTop').innerHTML=`<p class="muted small" style="margin:0 0 14px">When each topic was last covered, by the date each post went out (or its planned date, if it hasn't gone out yet). Tags come from each post's Topics; posts without tags are tagged from their text. Topics untouched for 30+ days are flagged.</p>`+execs.map(x=>{
+  $('#hTop').innerHTML=`<p class="muted small" style="margin:0 0 14px">When each topic was last covered, by each post's post date (or the day it was drafted, if it has no post date yet). "Next up" is the next one scheduled. Tags come from each post's Topics; posts without tags are tagged from their text. Topics untouched for 30+ days are flagged.</p>`+execs.map(x=>{
     const ed=p=>p.posted_date||p.planned_date;
     const ps=S.posts.filter(p=>p.exec===x&&ed(p)&&p.status!=='stalled');
     const rows=Object.keys(TOPICS[x]||{}).map(t=>{const mine=ps.filter(p=>postTopics(p).includes(t));
@@ -854,7 +854,7 @@ function renderTopics(){const execs=execF==='all'?['chris','nick']:[execF];const
       const days=last?Math.round((today-pd(ed(last)))/864e5):null;
       return {t,last,next,n90,days}}).sort((a,b)=>(b.days??1e9)-(a.days??1e9));
     const mx=Math.max(1,...rows.map(r=>r.n90));
-    return `<div class="queue x-${x}" style="margin-top:0"><h3>${esc(EXEC[x])}</h3><div class="scroll"><table class="tb2 stack"><colgroup><col style="width:24%"><col style="width:40%"><col style="width:20%"><col style="width:16%"></colgroup><thead><tr><th>Topic</th><th>Last covered</th><th>Last 90 days</th><th>Next planned</th></tr></thead><tbody>${rows.map(r=>`<tr>
+    return `<div class="queue x-${x}" style="margin-top:0"><h3>${esc(EXEC[x])}</h3><div class="scroll"><table class="tb2 stack"><colgroup><col style="width:24%"><col style="width:40%"><col style="width:20%"><col style="width:16%"></colgroup><thead><tr><th>Topic</th><th>Last covered</th><th>Last 90 days</th><th>Next up</th></tr></thead><tbody>${rows.map(r=>`<tr>
       <td><b>${esc(r.t)}</b></td>
       <td>${r.last?`<span class="${r.days>=30?'tstale':''}">${esc(fmt(ed(r.last)))} · ${r.days===0?'today':r.days===1?'yesterday':r.days+' days ago'}</span><div class="muted small" style="cursor:pointer" data-open="${esc(r.last.id)}">${esc(postTitle(r.last))}</div>`:'<span class="tstale">Not covered yet</span>'}</td>
       <td><div style="display:flex;align-items:center;gap:8px"><div class="tbar" style="width:${Math.round(r.n90/mx*120)}px"></div><span>${r.n90}</span></div></td>
@@ -1123,15 +1123,16 @@ function tagText(x,text){const t=' '+String(text||'').toLowerCase()+' ';const ma
   return Object.keys(map).filter(n=>map[n].some(term=>new RegExp('(?<![a-z0-9])'+term.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(t)))}
 const inferred=p=>tagText(p.exec,`${p.topic||''} ${p.draft||''} ${p.source_author?'':''}`);
 const postTopics=p=>Array.isArray(p.topics)&&p.topics.length?p.topics:inferred(p);
-function nearby(p,topics){const d=pd(p.planned_date);if(!d)return [];const out=[];
-  for(const q of S.posts){if(q.id===p.id||q.exec!==p.exec||!q.planned_date||q.status==='stalled')continue;const qd=pd(q.planned_date);const days=Math.round((qd-d)/864e5);
+const liDate=p=>p.posted_date||p.planned_date;
+function nearby(p,topics){const d=pd(liDate(p));if(!d)return [];const out=[];
+  for(const q of S.posts){if(q.id===p.id||q.exec!==p.exec||!liDate(q)||q.status==='stalled')continue;const qd=pd(liDate(q));const days=Math.round((qd-d)/864e5);
     if(Math.abs(days)>RECENT_DAYS)continue;const shared=postTopics(q).filter(t=>topics.includes(t));if(shared.length)out.push({q,days,shared})}
   return out.sort((a,b)=>Math.abs(a.days)-Math.abs(b.days))}
 function topicBox(box,p,editable,onChange){const x=p.exec,all=Object.keys(TOPICS[x]||{});const chosen=Array.isArray(p.topics)&&p.topics.length?p.topics:null;const inf=inferred(p);const cur2=chosen||inf;
   const near=nearby(p,cur2);
   box.innerHTML=`<div class="tl"><label>Topics</label><span class="muted small">${chosen?'':inf.length?'Suggested from the text. Click to adjust.':'Pick the topics this post covers.'}</span></div>
    <div class="tcs">${all.map(t=>`<button type="button" class="${cur2.includes(t)?(chosen?'on':'on sug'):''}" data-tp="${esc(t)}" ${editable?'':'disabled'} aria-pressed="${cur2.includes(t)}">${esc(t)}</button>`).join('')}</div>
-   ${near.length?`<div class="tw"><b>Covered recently:</b> ${near.slice(0,3).map(n=>`${esc(andList(n.shared))} in ${esc(postTitle(n.q))} (${esc(fmt(n.q.planned_date))}, ${n.days===0?'same day':Math.abs(n.days)+' days '+(n.days<0?'before':'after')})`).join('; ')}</div>`:''}`;
+   ${near.length?`<div class="tw"><b>Covered recently:</b> ${near.slice(0,3).map(n=>`${esc(andList(n.shared))} in ${esc(postTitle(n.q))} (${esc(fmt(liDate(n.q)))}, ${n.days===0?'same day':Math.abs(n.days)+' days '+(n.days<0?'before':'after')})`).join('; ')}</div>`:''}`;
   box.onclick=e=>{const b=e.target.closest('[data-tp]');if(!b||!editable)return;const t=b.dataset.tp;const base=(chosen||inf).slice();const i=base.indexOf(t);i<0?base.push(t):base.splice(i,1);onChange(base)}}
 
 /* ---------------- snippets ---------------- */
@@ -1339,12 +1340,12 @@ const TPL_DEFAULT={
   email_request:{subject:'Approval needed: {title} ({date})',body:'Hi {first_name},\n\nYour {post_type} for {date} is ready for your approval:\n\n{week_title}\n\nRead it and approve it (or send it back with a note) here:\n{link}{original_section}\n\nThanks!'},
   email_request_multi:{subject:'Approval needed: {count} posts ({dates})',body:'Hi {first_name},\n\nYou have {count} posts ready for your approval:\n\n{post_list}\n\nOpen each link to read it and approve it (or send it back with a note).\n\nThanks!'},
   email_reminder:{subject:'Reminder: {title} is waiting for your approval',body:'Hi {first_name},\n\nJust a quick reminder: your {post_type} for {date} is still waiting for your approval (sent {waiting}).\n\n{week_title}\n\nIt only takes a minute to read and approve here:\n{link}\n\nThanks!'}};
-const PLACEHOLDERS=[['first_name','Chris or Nick'],['post_type','"LinkedIn post" or "response post"'],['date','Planned date, e.g. Dec 15'],['title','Post title'],['week_title','Week number + title'],['link','Link to the post in this app'],['original_link','Link to the LinkedIn post being responded to'],['original_section','"The post it responds to:" + link (responses only)'],['waiting','How long ago it was sent, e.g. 2 days ago']];
+const PLACEHOLDERS=[['first_name','Chris or Nick'],['post_type','"LinkedIn post" or "response post"'],['date','Post date if scheduled, otherwise the draft date'],['post_date','Scheduled post date, e.g. Dec 15'],['draft_date','Date it was drafted'],['title','Post title'],['week_title','Week number + title'],['link','Link to the post in this app'],['original_link','Link to the LinkedIn post being responded to'],['original_section','"The post it responds to:" + link (responses only)'],['waiting','How long ago it was sent, e.g. 2 days ago']];
 const tpl=k=>({...TPL_DEFAULT[k],...(S.settings[k]||{})});
 const PH_MULTI=[['first_name','Chris or Nick'],['count','How many posts'],['dates','The posts\' dates, e.g. Dec 15 and Dec 17'],['post_list','Each post: week, title, date, link (and the post it responds to)']];
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':'')+' and '+a[a.length-1];
-function fillMulti(t,ps){const ds=[...new Set(ps.map(p=>p.planned_date).filter(Boolean).sort())].map(fmt);
-  const list=ps.map(p=>{const ol=p.kind==='response'&&safeUrl(p.source_url)?`\n   Responds to: ${p.source_url}`:'';return `• ${headTitle(p)} (${p.kind==='response'?'response':'original'}, ${fmt(p.planned_date)})\n   ${appLink(p.id)}${ol}`}).join('\n\n');
+function fillMulti(t,ps){const ds=[...new Set(ps.map(p=>p.posted_date||p.planned_date).filter(Boolean).sort())].map(fmt);
+  const list=ps.map(p=>{const ol=p.kind==='response'&&safeUrl(p.source_url)?`\n   Responds to: ${p.source_url}`:'';return `• ${headTitle(p)} (${p.kind==='response'?'response':'original'}, ${p.posted_date?'posts '+fmt(p.posted_date):'drafted '+fmt(p.planned_date)})\n   ${appLink(p.id)}${ol}`}).join('\n\n');
   const v={first_name:FIRST[ps[0].exec],count:String(ps.length),dates:andList(ds),post_list:list};
   return t.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)}
 async function markSent(ps){const now=new Date().toISOString();ps.forEach(p=>SEL.delete(p.id));
@@ -1368,7 +1369,7 @@ async function sendBatch(all,after){if(!canWrite())return;
       m.body,btns,m.subject,()=>setTimeout(next,60))};
   next()}
 function fillTpl(t,p){const w=waitingSince(p);const ol=p.kind==='response'&&safeUrl(p.source_url)?p.source_url:'';
-  const v={first_name:FIRST[p.exec],post_type:kindWord(p),date:fmt(p.planned_date),title:postTitle(p),week_title:headTitle(p),link:appLink(p.id),original_link:ol,original_section:ol?`\n\nThe post it responds to:\n${ol}`:'',waiting:w?daysAgo(w):'recently'};
+  const v={first_name:FIRST[p.exec],post_type:kindWord(p),date:fmt(p.posted_date||p.planned_date),post_date:p.posted_date?fmt(p.posted_date):'not scheduled yet',draft_date:fmt(p.planned_date),title:postTitle(p),week_title:headTitle(p),link:appLink(p.id),original_link:ol,original_section:ol?`\n\nThe post it responds to:\n${ol}`:'',waiting:w?daysAgo(w):'recently'};
   return t.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)}
 const approvalMsg=p=>{const t=tpl('email_request');return {subject:fillTpl(t.subject,p),body:fillTpl(t.body,p)}};
 const reminderMsg=p=>{const t=tpl('email_reminder');return {subject:fillTpl(t.subject,p),body:fillTpl(t.body,p)}};
