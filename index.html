@@ -187,7 +187,28 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 .tabs a{padding:10px 16px;text-decoration:none;color:var(--soft);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
 .tabs a.on{color:var(--ink);border-color:var(--acc)}
 .tabs a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}
-.composer{border:1px solid var(--line);border-radius:14px;padding:18px;max-width:860px}
+.composer{border:1px solid var(--line);border-radius:14px;padding:18px}
+.origgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:start}
+@media(max-width:1100px){.origgrid{grid-template-columns:minmax(0,1fr)}}
+.news{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.news .nh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.news h3{font-size:22px}
+.news .tools{display:grid;gap:8px;margin:12px 0}
+.news .tchips{display:flex;flex-wrap:wrap;gap:6px}
+.news .tchips button{min-height:30px;padding:2px 10px;font-size:12px;border-radius:99px;background:var(--bg)}
+.news .tchips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.news .ck2{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--soft);margin:0;cursor:pointer}
+.news .ck2 input{width:16px;height:16px;min-height:0;accent-color:var(--ink)}
+.nitem{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.nitem .meta{font-size:12px;color:var(--soft);display:flex;gap:6px;flex-wrap:wrap}
+.nitem .meta b{color:var(--ink);font-weight:600}
+.nitem a.t{display:block;font-weight:600;line-height:1.3;margin:3px 0;text-decoration:none;color:var(--ink)}
+.nitem a.t:hover{text-decoration:underline}
+.nitem p{margin:0 0 6px;font-size:13px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nitem .row3{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+.nitem .tg{display:flex;flex-wrap:wrap;gap:4px}
+.nitem .tg span{font-size:11px;padding:1px 8px;border-radius:99px;background:var(--panel);color:var(--soft)}
+.nitem button{min-height:30px;padding:2px 10px;font-size:12px;border-radius:99px}
 .composer .grid{margin-top:0}
 #cDraft{min-height:280px;line-height:1.55}
 .emo{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 6px;align-items:center}
@@ -205,7 +226,7 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 <section class="view" id="v-new">
   <div class="head"><h2>New post</h2></div>
   <div class="tabs"><a href="#original" data-sub="original">Original</a><a href="#reposts" data-sub="reposts">Reposts<b id="repCount" hidden></b></a></div>
-  <div id="sub-original">
+  <div id="sub-original"><div class="origgrid"><div>
     <div class="composer" id="composer">
       <div class="grid">
         <div><label>For</label><div class="seg" id="cExec"><button type="button" data-x="chris" class="on">Chris</button><button type="button" data-x="nick">Nick</button></div></div>
@@ -217,6 +238,20 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
       <div class="actions"><button class="pri" id="cSave" type="button">Save draft</button><button id="cSaveOpen" type="button">Save and open</button><span class="muted small" id="cMsg"></span></div>
     </div>
     <div class="queue" id="origList"></div>
+  </div>
+  <aside class="news" id="news" aria-labelledby="newsTitle">
+    <div class="nh"><h3 id="newsTitle">Security news</h3><span class="muted small" id="newsUpd"></span></div>
+    <div class="tools">
+      <input id="nQ" type="search" placeholder="Search headlines" aria-label="Search news">
+      <div class="tchips" id="nTopics"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+        <label class="ck2"><input type="checkbox" id="nOurs" checked>Only our topics</label>
+        <div style="min-width:170px;flex:1 1 170px"><select id="nSrc" aria-label="Source"><option value="">All sources</option></select></div>
+      </div>
+    </div>
+    <div id="nList"></div>
+    <button type="button" id="nMore" hidden style="width:100%">Show more</button>
+  </aside></div>
   </div>
   <div id="sub-reposts">
   <p class="muted" style="margin-top:0">High-engagement LinkedIn posts on Nick's and Chris's topics, found Monday and Wednesday mornings. Pick one to respond to.</p>
@@ -342,6 +377,13 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   .tprev{white-space:pre-wrap;background:var(--panel);border-radius:10px;padding:12px 14px;font:inherit;font-size:14px;margin:6px 0 0}
   .tplw .row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   </style>
+  <section id="newsSec">
+    <h3>News sources</h3>
+    <p class="muted small" style="margin:0">Sites for the Security news panel on the Original tab. Paste a site's normal address (a section page works too); the news job finds its feed. Checked every 2 hours, so changes show up on the next check.</p>
+    <div id="srcList" style="margin-top:12px"></div>
+    <form id="srcForm" class="ftools" style="margin-top:12px"><div style="flex:1 1 180px"><label for="srcName">Name</label><input id="srcName" placeholder="Dark Reading"></div><div style="flex:2 1 260px"><label for="srcUrl">Address</label><input id="srcUrl" type="url" required placeholder="https://www.darkreading.com/"></div><button class="pri">Add source</button></form>
+    <div class="row2" style="display:flex;gap:8px;align-items:center;margin-top:4px"><button type="button" id="srcReset">Reset to the suggested list</button><span class="muted small" id="srcMsg"></span></div>
+  </section>
   <section id="mailSec">
     <h3>Approval emails</h3>
     <p class="muted small" style="margin:0">What Chris and Nick get when you send posts for approval or remind them. When you send several of one person's posts at once, they get the "several posts" email. Click a placeholder to insert it where your cursor is; it's filled in for each post.</p>
@@ -478,7 +520,7 @@ const appLink=id=>location.href.split('#')[0]+'#post-'+id;
 const CFG={...(window.TRACKER_CONFIG||{})};CFG.supabaseUrl=String(CFG.supabaseUrl||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'');CFG.supabaseAnonKey=String(CFG.supabaseAnonKey||'').trim();
 const DEMO=!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
 let sb=null, me={email:'',name:'',role:null,exec:null};
-const S={posts:[],finds:[],members:[],notes:{},settings:{},outbox:[]};
+const S={posts:[],finds:[],members:[],notes:{},settings:{},outbox:[],news:[]};
 
 const api=DEMO?{
   async init(){
@@ -487,7 +529,7 @@ const api=DEMO?{
     let n=0;S.posts=d.posts.map(p=>({id:'p'+(++n),draft:'',...p}));S.finds=d.finds||[];
     S.members=[{email:'you@macgyvermarketing.com',name:'You',role:'admin',exec:null},{email:'chris@cybrary.it',name:'Chris Murphy',role:'approver',exec:'chris'},{email:'nick@cybrary.it',name:'Nick Misner',role:'approver',exec:'nick'},{email:'colleague@macgyvermarketing.com',name:'MacGyver colleague',role:'viewer',exec:null}];
     S.notes={};for(const p of S.posts)if(p._notes){S.notes[p.id]=p._notes;delete p._notes}
-    S.settings={};S.outbox=[];
+    S.settings={};S.outbox=[];S.news=d.news||[];
     this.setRole('admin');return true;
   },
   setRole(r){const m={admin:S.members[0],chris:S.members[1],nick:S.members[2],viewer:S.members[3]}[r];me={...m}},
@@ -526,6 +568,7 @@ const api=DEMO?{
     const {data:f}=await sb.from('finds').select('*').or(`found_at.gte.${since},state.eq.saved`).order('found_at',{ascending:false}).limit(1000);
     S.finds=f||[];
     const {data:st}=await sb.from('app_settings').select('*');S.settings=Object.fromEntries((st||[]).map(r=>[r.key,r.value]));
+    const {data:nw}=await sb.from('news_items').select('*').order('published_at',{ascending:false}).limit(400);S.news=nw||[];
   },
   async savePost(p){const row={...p};delete row.created_at;delete row.updated_at;delete row.updated_by;
     const q=row.id?sb.from('posts').update(row).eq('id',row.id):sb.from('posts').insert(row);
@@ -816,6 +859,18 @@ $('#sMinR').addEventListener('change',e=>{setPref('minR',Math.max(0,+e.target.va
 $('#sMinC').addEventListener('change',e=>{setPref('minC',Math.max(0,+e.target.value||0));$('#fMinC').value=prefs.minC;renderFinds();nav()});
 applyPrefs();$('#fMin').value=prefs.minR;$('#fMinC').value=prefs.minC;
 
+/* ---------------- news sources editor ---------------- */
+const NEWS_DEFAULT=[["SecurityWeek: AI","https://www.securityweek.com/category/artificial-intelligence/"],["Tech.co: Privacy & Security","https://tech.co/tag/privacy-security"],["Cybernews: AI","https://cybernews.com/ai-news/"],["BleepingComputer","https://www.bleepingcomputer.com/"],["The Hacker News","https://thehackernews.com/"],["Dark Reading","https://www.darkreading.com/"],["The Record","https://therecord.media/"],["CyberScoop","https://cyberscoop.com/"],["Cybersecurity Dive","https://www.cybersecuritydive.com/"],["CSO Online","https://www.csoonline.com/"],["Help Net Security","https://www.helpnetsecurity.com/"],["Infosecurity Magazine","https://www.infosecurity-magazine.com/"],["Krebs on Security","https://krebsonsecurity.com/"],["ISC2 Insights","https://www.isc2.org/insights"]].map(([name,url])=>({name,url}));
+const sources=()=>Array.isArray(S.settings.news_sources)&&S.settings.news_sources.length?S.settings.news_sources:NEWS_DEFAULT;
+function renderSources(){const got={};S.news.forEach(n=>got[n.source]=(got[n.source]||0)+1);
+  $('#srcList').innerHTML=`<table class="stack team"><thead><tr><th>Name</th><th>Address</th><th>Stories now</th><th></th></tr></thead><tbody>${sources().map((x,i)=>`<tr><td>${esc(x.name||'')}</td><td style="overflow-wrap:anywhere">${safeUrl(x.url)?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a>`:esc(x.url)}</td><td>${got[x.name]||(S.news.length?'0':'')}</td><td><button type="button" data-srm="${i}">Remove</button></td></tr>`).join('')}</tbody></table>`}
+async function saveSources(list,msg){try{await api.saveSetting('news_sources',list);renderSources();$('#srcMsg').textContent='';toast(msg)}catch(e){toast(e.message)}}
+$('#srcList').addEventListener('click',e=>{const b=e.target.closest('[data-srm]');if(!b)return;const l=sources().slice();const [x]=l.splice(+b.dataset.srm,1);saveSources(l,`Removed ${x.name||x.url}`)});
+$('#srcForm').addEventListener('submit',e=>{e.preventDefault();const url=$('#srcUrl').value.trim();if(!/^https?:\/\//i.test(url))return toast('Use a full address starting with https://');
+  if(sources().some(x=>x.url===url))return toast('That source is already on the list.');
+  const name=$('#srcName').value.trim()||new URL(url).hostname.replace(/^www\./,'');saveSources([...sources(),{name,url}],`Added ${name}. Its stories show up after the next check.`);e.target.reset()});
+$('#srcReset').onclick=()=>saveSources(NEWS_DEFAULT,'Source list reset');
+
 /* ---------------- email templates editor ---------------- */
 const TPL_NAMES={email_request:'Approval request (one post)',email_request_multi:'Approval request (several posts)',email_reminder:'Reminder'};
 function samplePost(){return S.posts.find(p=>p.status==='in_review'&&p.kind==='response')||S.posts.find(p=>p.status==='in_review')||S.posts[0]||{exec:'chris',kind:'original',planned_date:iso(new Date()),topic:'Sample post',week:1,id:'sample'}}
@@ -882,6 +937,37 @@ async function saveComposer(open){const topic=$('#cTopic').value.trim(),draft=$(
     if(open)location.hash='post-'+p.id;else toast('Draft saved')}
   finally{btns.forEach(b=>b.disabled=false)}}
 $('#cSave').onclick=()=>saveComposer(false);$('#cSaveOpen').onclick=()=>saveComposer(true);
+let nTopic='',nShown=25;
+const agoT=t=>{const m=(Date.now()-new Date(t))/6e4;return m<60?Math.max(1,Math.round(m))+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' d ago'};
+function newsRows(){const q=$('#nQ').value.trim().toLowerCase(),src=$('#nSrc').value,ours=$('#nOurs').checked;
+  return S.news.filter(n=>(!ours||(n.topics||[]).length)&&(!nTopic||(n.topics||[]).includes(nTopic))&&(!src||n.source===src)&&(!q||(n.title+' '+(n.summary||'')).toLowerCase().includes(q)))}
+function renderNews(){if(!$('#nList'))return;
+  const srcs=[...new Set(S.news.map(n=>n.source))].sort(),sel=$('#nSrc');
+  if(sel.dataset.k!==srcs.join('|')){const v=sel.value;sel.innerHTML='<option value="">All sources</option>'+srcs.map(x=>`<option>${esc(x)}</option>`).join('');sel.value=srcs.includes(v)?v:'';sel.dataset.k=srcs.join('|');sel.value=sel.value}
+  const counts={};S.news.forEach(n=>(n.topics||[]).forEach(t=>counts[t]=(counts[t]||0)+1));
+  const tops=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+  $('#nTopics').innerHTML=`<button type="button" data-nt="" class="${nTopic?'':'on'}">All topics</button>`+tops.map(t=>`<button type="button" data-nt="${esc(t)}" class="${nTopic===t?'on':''}">${esc(t)} <span class="muted">${counts[t]}</span></button>`).join('');
+  const last=S.news.reduce((m,n)=>Math.max(m,+new Date(n.found_at||n.published_at)),0);
+  $('#newsUpd').textContent=last?`Updated ${agoT(last)}`:'';
+  const rs=newsRows();
+  $('#nList').innerHTML=rs.slice(0,nShown).map(n=>{const u=safeUrl(n.url);return `<article class="nitem"><div class="meta"><b>${esc(n.source)}</b><span>${esc(agoT(n.published_at))}</span></div>
+    ${u?`<a class="t" href="${esc(u)}" target="_blank" rel="noopener">${esc(n.title)}</a>`:`<span class="t">${esc(n.title)}</span>`}
+    ${n.summary?`<p>${esc(n.summary)}</p>`:''}
+    <div class="row3"><div class="tg">${(n.topics||[]).slice(0,3).map(t=>`<span>${esc(t)}</span>`).join('')}</div>${canWrite()?`<button type="button" data-idea="${esc(n.id)}">Use as idea</button>`:''}</div></article>`}).join('')||
+    `<div class="empty" style="padding:20px">${S.news.length?'No stories match these filters.':'No news yet. Stories are collected every 2 hours once the news job is set up.'}</div>`;
+  $('#nMore').hidden=rs.length<=nShown;$('#nMore').textContent=`Show more (${rs.length-nShown} more)`}
+['nQ','nSrc','nOurs'].forEach(i=>$('#'+i).addEventListener('input',()=>{nShown=25;renderNews()}));
+$('#nTopics').addEventListener('click',e=>{const b=e.target.closest('[data-nt]');if(!b)return;nTopic=b.dataset.nt;nShown=25;renderNews()});
+$('#nMore').onclick=()=>{nShown+=25;renderNews()};
+$('#nList').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(!b)return;const n=S.news.find(x=>x.id===b.dataset.idea);if(!n)return;
+  const ta=$('#cDraft'),tp=$('#cTopic');
+  if(!tp.value.trim())tp.value=n.title;
+  const line=`Source: ${n.title} (${n.source}) ${n.url}`;
+  ta.value=ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n\n'+line:'\n\n'+line;
+  ta.dispatchEvent(new Event('input',{bubbles:true}));tp.dispatchEvent(new Event('input',{bubbles:true}));
+  ta.focus();ta.setSelectionRange(0,0);ta.scrollTop=0;
+  $('#composer').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+  toast('Added to your draft. The source link is at the bottom.')});
 function renderOriginals(){const ps=visible().filter(p=>p.kind==='original'&&['idea','drafting','changes_requested','in_review','approved'].includes(p.status)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
   $('#origList').innerHTML=ps.length?`<h3>Original posts in progress</h3>${ps.map(rowHtml).join('')}`:''}
 
@@ -1035,7 +1121,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))closeModal();else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin')renderTplEditor();$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources()}$('#newsSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
 
 /* ---------------- start ---------------- */
