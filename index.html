@@ -6,8 +6,8 @@
 <title>Cybrary content desk</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{var P=JSON.parse(localStorage.getItem('desk-prefs')||'{}'),R=document.documentElement;if(P.theme&&P.theme!=='system')R.dataset.theme=P.theme;R.dataset.font=P.font||'barlow';if(P.size&&P.size!==100)R.style.zoom=P.size/100}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Google+Sans:wght@400..700&display=swap" rel="stylesheet">
+<script>try{var P=JSON.parse(localStorage.getItem('desk-prefs')||'{}'),R=document.documentElement;if(P.theme&&P.theme!=='system')R.dataset.theme=P.theme;R.dataset.font=P.font==='openmono'?'googlesans':(P.font||'barlow');if(P.size&&P.size!==100)R.style.zoom=P.size/100}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f5f6fa,#151728);--line:light-dark(#e3e5ee,#272a40);--ink:light-dark(#14110f,#eceef8);--soft:light-dark(#5b5f70,#a3a7bd);--acc:light-dark(#14110f,#eceef8);--acc-ink:light-dark(#ffffff,#0d0e18);
 --chris:light-dark(#1f5fd6,#82a9ff);--chris-bg:light-dark(#eef4ff,#131b31);--nick:light-dark(#127a45,#62d898);--nick-bg:light-dark(#ebf8f0,#0f2419);
@@ -16,11 +16,10 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-@font-face{font-family:OpenMono;src:url(fonts/OpenMono-Regular.woff2) format('woff2');font-display:swap}
-:root[data-font=openmono]{--font:OpenMono,ui-monospace,Menlo,monospace}
+:root[data-font=googlesans]{--font:"Google Sans",system-ui,sans-serif}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
 h1,h2,h3{font-family:var(--font);font-weight:600;line-height:1.1;margin:0;letter-spacing:-.01em}
-:root[data-font=openmono] h1,:root[data-font=openmono] h2,:root[data-font=openmono] h3{font-weight:400;letter-spacing:-.02em}
+:root[data-font=googlesans] h1,:root[data-font=googlesans] h2,:root[data-font=googlesans] h3{font-weight:500;letter-spacing:-.015em}
 .x-chris{--x:var(--chris);--xb:var(--chris-bg)}.x-nick{--x:var(--nick);--xb:var(--nick-bg)}
 .xchip{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--xb);color:var(--x);border:1px solid color-mix(in srgb,var(--x) 40%,transparent);white-space:nowrap;flex:none}
 button.use{background:var(--x);border-color:var(--x);color:var(--bg);font-weight:600}
@@ -237,7 +236,7 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
       <div><label for="cTopic">Topic / headline</label><input id="cTopic" placeholder="What's this post about?"></div>
       <div style="margin-top:14px"><div class="dhead"><label for="cDraft">Post</label><button type="button" class="snipbtn" data-snip="cDraft" aria-haspopup="true">Insert snippet</button></div><div class="emo" data-for="cDraft"></div><textarea id="cDraft" placeholder="Write the post here."></textarea><div class="count" id="cCount"></div></div>
       <div class="topicbox" id="cTopicsBox"></div>
-      <details class="lip" open><summary>LinkedIn preview</summary><div class="lipw" id="cPrev" data-src="c"></div></details>
+      <details class="lip"><summary>LinkedIn preview</summary><div class="lipw" id="cPrev" data-src="c"></div></details>
       <div class="imgbox" id="cImg"></div>
       <div class="actions"><button class="pri" id="cSave" type="button">Save draft</button><button id="cSaveOpen" type="button">Save and open</button><span class="muted small" id="cMsg"></span></div>
     </div>
@@ -353,7 +352,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
     <h3>Appearance</h3>
     <p class="muted small" style="margin:0">Saved in this browser, so everyone can set their own.</p>
     <div class="opt"><span>Theme</span><div class="seg" id="sTheme"><button type="button" data-v="system">Match my computer</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
-    <div class="opt"><span>Font</span><div class="fontpick" id="sFont"><button type="button" data-v="barlow" style="font-family:Barlow,system-ui,sans-serif"><b>Barlow</b><small>Clean and compact</small></button><button type="button" data-v="openmono" style="font-family:OpenMono,ui-monospace,monospace"><b>OpenMono</b><small>Monospaced, typewriter feel</small></button></div></div>
+    <div class="opt"><span>Font</span><div class="fontpick" id="sFont"><button type="button" data-v="barlow" style="font-family:Barlow,system-ui,sans-serif"><b>Barlow</b><small>Clean and compact</small></button><button type="button" data-v="googlesans" style="font-family:'Google Sans',system-ui,sans-serif"><b>Google Sans</b><small>Rounded and friendly</small></button></div></div>
     <div class="opt"><span>Text size</span><div class="seg" id="sSize"><button type="button" data-v="90">Small</button><button type="button" data-v="100">Default</button><button type="button" data-v="112">Large</button><button type="button" data-v="125">Extra large</button></div></div>
   </section>
   <section>
@@ -572,7 +571,7 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
   </div>
   <div style="margin-top:16px"><div class="dhead"><label for="pDraft">Draft</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="snipbtn" id="pSnipBtn" data-snip="pDraft" aria-haspopup="true">Insert snippet</button><button type="button" id="cmtBtn" class="cmtbtn" disabled title="Select some words in the draft first">Comment on selected text</button></div></div><div class="emo" data-for="pDraft"></div>
   <div class="hl" id="pHl"><div class="hlb" id="pBack" aria-hidden="true"></div><textarea id="pDraft" placeholder="Write the post here."></textarea></div><div class="count" id="pCount"></div>
-  <details class="lip" open><summary>LinkedIn preview</summary><div class="lipw" id="pPrev" data-src="p"></div></details>
+  <details class="lip"><summary>LinkedIn preview</summary><div class="lipw" id="pPrev" data-src="p"></div></details>
   <form class="cmtform" id="cmtForm" hidden><div class="q" id="cmtQuote"></div><div><label for="cmtBody">Comment</label><textarea id="cmtBody" placeholder="What should change here?"></textarea></div><div><label for="cmtSug">Suggest different wording (optional)</label><textarea id="cmtSug" placeholder="Type the wording you'd prefer"></textarea></div><div class="row2"><button class="pri" type="submit">Add comment</button><button type="button" id="cmtCancel">Cancel</button></div></form>
   <div class="cmts" id="pCmts"></div></div>
   <div class="imgbox" id="pImg"></div>
@@ -972,6 +971,7 @@ $$('input[type=date]').forEach(enhanceDate);
 const PREF_KEY='desk-prefs';
 let prefs={theme:'system',font:'barlow',size:100,minR:50,minC:2};
 try{Object.assign(prefs,JSON.parse(localStorage.getItem(PREF_KEY)||'{}'))}catch(e){}
+if(prefs.font==='openmono')prefs.font='googlesans';
 function applyPrefs(){const R=document.documentElement;
   if(prefs.theme==='system')delete R.dataset.theme;else R.dataset.theme=prefs.theme;
   R.dataset.font=prefs.font;R.style.zoom=prefs.size===100?'':prefs.size/100;
