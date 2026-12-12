@@ -1,0 +1,22 @@
+name: Collect security news
+
+on:
+  schedule:
+    # every 2 hours, at about 23 minutes past (GitHub runs on UTC; may start a few minutes late)
+    - cron: "23 */2 * * *"
+  workflow_dispatch: {}   # adds a "Run workflow" button for a manual run
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read news feeds and add new stories to the app
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: python finder/news.py
