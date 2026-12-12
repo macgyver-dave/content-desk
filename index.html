@@ -467,7 +467,8 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 .topicbox .tcs button.sug{border-style:dashed;border-color:var(--ink)}
 .topicbox .tw{margin-top:8px;font-size:13px;border-radius:8px;padding:8px 10px;background:color-mix(in srgb,var(--st-in_review) 12%,var(--bg));color:var(--ink)}
 .topicbox .tw b{color:var(--st-in_review)}
-.tb2{width:100%;border-collapse:collapse}
+.tb2{width:100%;border-collapse:collapse;table-layout:fixed}
+.tb2 td{overflow-wrap:anywhere}
 .tb2 td,.tb2 th{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle;cursor:default}
 .tb2 tbody tr{cursor:default}
 .tb2 tbody tr:hover{background:none}
@@ -847,9 +848,9 @@ function renderTopics(){const execs=execF==='all'?['chris','nick']:[execF];const
       const days=last?Math.round((today-pd(last.planned_date))/864e5):null;
       return {t,last,next,n90,days}}).sort((a,b)=>(b.days??1e9)-(a.days??1e9));
     const mx=Math.max(1,...rows.map(r=>r.n90));
-    return `<div class="queue x-${x}" style="margin-top:0"><h3>${esc(EXEC[x])}</h3><div class="scroll"><table class="tb2 stack"><thead><tr><th>Topic</th><th>Last covered</th><th>Last 90 days</th><th>Next planned</th></tr></thead><tbody>${rows.map(r=>`<tr>
+    return `<div class="queue x-${x}" style="margin-top:0"><h3>${esc(EXEC[x])}</h3><div class="scroll"><table class="tb2 stack"><colgroup><col style="width:24%"><col style="width:40%"><col style="width:20%"><col style="width:16%"></colgroup><thead><tr><th>Topic</th><th>Last covered</th><th>Last 90 days</th><th>Next planned</th></tr></thead><tbody>${rows.map(r=>`<tr>
       <td><b>${esc(r.t)}</b></td>
-      <td>${r.last?`<span class="${r.days>=30?'tstale':''}">${esc(fmt(r.last.planned_date))} · ${r.days===0?'today':r.days+' days ago'}</span><div class="muted small" style="cursor:pointer" data-open="${esc(r.last.id)}">${esc(postTitle(r.last))}</div>`:'<span class="tstale">Not covered yet</span>'}</td>
+      <td>${r.last?`<span class="${r.days>=30?'tstale':''}">${esc(fmt(r.last.planned_date))} · ${r.days===0?'today':r.days===1?'yesterday':r.days+' days ago'}</span><div class="muted small" style="cursor:pointer" data-open="${esc(r.last.id)}">${esc(postTitle(r.last))}</div>`:'<span class="tstale">Not covered yet</span>'}</td>
       <td><div style="display:flex;align-items:center;gap:8px"><div class="tbar" style="width:${Math.round(r.n90/mx*120)}px"></div><span>${r.n90}</span></div></td>
       <td>${r.next?`<span style="cursor:pointer" data-open="${esc(r.next.id)}">${esc(fmt(r.next.planned_date))}</span>`:'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div></div>`}).join('<div style="height:24px"></div>')}
 function renderHistory(){$$('#hView button').forEach(b=>b.classList.toggle('on',b.dataset.v===hView));const cal=hView==='cal',tp=hView==='topics';$('#hList').hidden=cal||tp;$('#hCal').hidden=!cal;$('#hTop').hidden=!tp;
