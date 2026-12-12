@@ -1393,7 +1393,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
   else if(d.act==='scheduled')edit('status','scheduled');
   else if(d.act==='live'){if(!cur.posted_date){cur.posted_date=iso(new Date());dirty.posted_date=cur.posted_date;$('#pPosted').value=cur.posted_date}edit('status','live');toast('Marked live. Paste the live link if you have it.')}
   else if(d.act==='copy'){try{await navigator.clipboard.writeText(cur.draft||'');toast('Post text copied')}catch(err){openModal('Post text','Select and copy.',cur.draft||'',[])}}
-  else if(d.act==='del')openModal('Delete this post?','This removes it and its notes for everyone.',null,[{label:'Delete',pri:true,fn:async()=>{const id=cur.id;closeDrawer();await api.deletePost(id);renderAll();toast('Deleted')}}]);
+  else if(d.act==='del')openModal('Delete this post?','This removes it and its notes and comments for everyone. Within about 5 minutes, its row in the tracker sheet is deleted too, and if the app created its Google Doc, that Doc goes to the Drive trash (restorable for 30 days). Older Docs are never touched.',null,[{label:'Delete',pri:true,fn:async()=>{const id=cur.id;closeDrawer();await api.deletePost(id);renderAll();toast('Deleted')}}]);
   else if(d.close!==undefined)closeDrawer();
   else if(d.delm){await api.deleteMember(d.delm);renderTeam()}
   }catch(err){toast(err.message||String(err))}
