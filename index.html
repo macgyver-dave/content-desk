@@ -189,6 +189,7 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 .tabs a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}
 .composer{border:1px solid var(--line);border-radius:14px;padding:18px}
 .origgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:start}
+@media(min-width:1101px){.cstick{position:sticky;top:calc(var(--hdr,120px) + 16px);max-height:calc(100vh - var(--hdr,120px) - 28px);overflow-y:auto;border-radius:14px;scrollbar-width:thin}}
 @media(max-width:1100px){.origgrid{grid-template-columns:minmax(0,1fr)}}
 .news{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
 .news .nh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -226,7 +227,7 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 <section class="view" id="v-new">
   <div class="head"><h2>New post</h2></div>
   <div class="tabs"><a href="#original" data-sub="original">Original</a><a href="#reposts" data-sub="reposts">Reposts<b id="repCount" hidden></b></a></div>
-  <div id="sub-original"><div class="origgrid"><div>
+  <div id="sub-original"><div class="origgrid"><div class="cstick">
     <div class="composer" id="composer">
       <div class="grid">
         <div><label>For</label><div class="seg" id="cExec"><button type="button" data-x="chris" class="on">Chris</button><button type="button" data-x="nick">Nick</button></div></div>
@@ -237,7 +238,6 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
       <div class="imgbox" id="cImg"></div>
       <div class="actions"><button class="pri" id="cSave" type="button">Save draft</button><button id="cSaveOpen" type="button">Save and open</button><span class="muted small" id="cMsg"></span></div>
     </div>
-    <div class="queue" id="origList"></div>
   </div>
   <aside class="news" id="news" aria-labelledby="newsTitle">
     <div class="nh"><h3 id="newsTitle">Security news</h3><span class="muted small" id="newsUpd"></span></div>
@@ -252,6 +252,7 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
     <div id="nList"></div>
     <button type="button" id="nMore" hidden style="width:100%">Show more</button>
   </aside></div>
+    <div class="queue" id="origList"></div>
   </div>
   <div id="sub-reposts">
   <p class="muted" style="margin-top:0">High-engagement LinkedIn posts on Nick's and Chris's topics, found Monday and Wednesday mornings. Pick one to respond to.</p>
@@ -840,6 +841,8 @@ function enhanceDate(inp){if(inp.dataset.enh)return;inp.dataset.enh='1';
 }
 $$('main select, #drawer select, #composer select').forEach(enhanceSelect);
 $$('input[type=date]').forEach(enhanceDate);
+
+{const h=document.querySelector('header');const set=()=>document.documentElement.style.setProperty('--hdr',h.offsetHeight+'px');new ResizeObserver(set).observe(h);set()}
 
 /* ---------------- settings / preferences ---------------- */
 const PREF_KEY='desk-prefs';
