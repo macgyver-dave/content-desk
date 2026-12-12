@@ -6,7 +6,7 @@
 <title>Cybrary content desk</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Google+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Google+Sans:wght@400..700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <script>try{var P=JSON.parse(localStorage.getItem('desk-prefs')||'{}'),R=document.documentElement;if(P.theme&&P.theme!=='system')R.dataset.theme=P.theme;R.dataset.font=P.font==='openmono'?'googlesans':(P.font||'barlow');if(P.size&&P.size!==100)R.style.zoom=P.size/100}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--panel:light-dark(#f5f6fa,#151728);--line:light-dark(#e3e5ee,#272a40);--ink:light-dark(#14110f,#eceef8);--soft:light-dark(#5b5f70,#a3a7bd);--acc:light-dark(#14110f,#eceef8);--acc-ink:light-dark(#ffffff,#0d0e18);
@@ -17,6 +17,8 @@
 [hidden]{display:none!important}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-font=googlesans]{--font:"Google Sans",system-ui,sans-serif}
+:root[data-font=ptserif]{--font:"PT Serif",Georgia,serif}
+:root[data-font=ptserif] h1,:root[data-font=ptserif] h2,:root[data-font=ptserif] h3{font-weight:700;letter-spacing:-.01em}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);overflow-x:clip}
 h1,h2,h3{font-family:var(--font);font-weight:600;line-height:1.1;margin:0;letter-spacing:-.01em}
 :root[data-font=googlesans] h1,:root[data-font=googlesans] h2,:root[data-font=googlesans] h3{font-weight:500;letter-spacing:-.015em}
@@ -352,7 +354,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
     <h3>Appearance</h3>
     <p class="muted small" style="margin:0">Saved in this browser, so everyone can set their own.</p>
     <div class="opt"><span>Theme</span><div class="seg" id="sTheme"><button type="button" data-v="system">Match my computer</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
-    <div class="opt"><span>Font</span><div class="fontpick" id="sFont"><button type="button" data-v="barlow" style="font-family:Barlow,system-ui,sans-serif"><b>Barlow</b><small>Clean and compact</small></button><button type="button" data-v="googlesans" style="font-family:'Google Sans',system-ui,sans-serif"><b>Google Sans</b><small>Rounded and friendly</small></button></div></div>
+    <div class="opt"><span>Font</span><div class="fontpick" id="sFont"><button type="button" data-v="barlow" style="font-family:Barlow,system-ui,sans-serif"><b>Barlow</b><small>Clean and compact</small></button><button type="button" data-v="googlesans" style="font-family:'Google Sans',system-ui,sans-serif"><b>Google Sans</b><small>Rounded and friendly</small></button><button type="button" data-v="ptserif" style="font-family:'PT Serif',Georgia,serif"><b>PT Serif</b><small>Classic, bookish serif</small></button></div></div>
     <div class="opt"><span>Text size</span><div class="seg" id="sSize"><button type="button" data-v="90">Small</button><button type="button" data-v="100">Default</button><button type="button" data-v="112">Large</button><button type="button" data-v="125">Extra large</button></div></div>
   </section>
   <section>
