@@ -396,6 +396,14 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 .set{max-width:900px}
 .set section{border-top:1px solid var(--line);padding:22px 0}
 .set h3{font-size:22px;margin-bottom:4px}
+.set>section{scroll-margin-top:calc(var(--hdr,120px) + var(--snav,58px) + 8px)}
+.setnav{position:sticky;top:var(--hdr,120px);z-index:4;background:var(--bg);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0;margin:0 0 4px;border-bottom:1px solid var(--line)}
+.setnav::-webkit-scrollbar{display:none}
+.set h3:focus{outline:none}
+.setnav button{flex:none;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--soft);padding:5px 11px;min-height:34px;font-size:13px;white-space:nowrap}
+@media(min-width:700px){.setnav{flex-wrap:wrap;overflow:visible}}
+.setnav button:hover{color:var(--ink)}
+.setnav button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .set .opt{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:8px 24px;align-items:center;margin-top:16px}
 @media(max-width:600px){.set .opt{grid-template-columns:minmax(0,1fr)}}
 .set .opt>span{font-weight:600}
@@ -407,14 +415,15 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 </style>
 <section class="view set" id="v-settings">
   <div class="head"><h2>Settings</h2></div>
-  <section>
+  <nav class="setnav" id="setNav" aria-label="Settings sections"></nav>
+  <section id="appSec">
     <h3>Appearance</h3>
     <p class="muted small" style="margin:0">Saved in this browser, so everyone can set their own.</p>
     <div class="opt"><span>Theme</span><div class="seg" id="sTheme"><button type="button" data-v="system">Match my computer</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
     <div class="opt"><span>Font</span><div class="fontpick" id="sFont"><button type="button" data-v="barlow" style="font-family:Barlow,system-ui,sans-serif"><b>Barlow</b><small>Clean and compact</small></button><button type="button" data-v="googlesans" style="font-family:'Google Sans',system-ui,sans-serif"><b>Google Sans</b><small>Rounded and friendly</small></button><button type="button" data-v="ptserif" style="font-family:'PT Serif',Georgia,serif"><b>PT Serif</b><small>Classic, bookish serif</small></button></div></div>
     <div class="opt"><span>Text size</span><div class="seg" id="sSize"><button type="button" data-v="90">Small</button><button type="button" data-v="100">Default</button><button type="button" data-v="112">Large</button><button type="button" data-v="125">Extra large</button></div></div>
   </section>
-  <section>
+  <section id="repSec">
     <h3>Reposts</h3>
     <p class="muted small" style="margin:0">The engagement filters the Reposts list starts with.</p>
     <div class="opt"><span>Minimum reactions</span><input id="sMinR" type="number" min="0" step="10" style="max-width:140px"></div>
@@ -480,7 +489,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
     <p class="muted small" style="margin:0">When you paste a live link on a post that went out today, the app offers to email these people, so they can react or comment in the first hour. Each gets their own email from the same Gmail as the approval emails. Leave it empty to turn this off.</p>
     <div class="opt" style="align-items:start"><label for="ampTo">Send to</label><div style="display:grid;gap:8px;flex:1"><textarea id="ampTo" rows="4" placeholder="One email address per line"></textarea><div><button type="button" id="ampSave">Save list</button></div></div></div>
   </section>
-  <section>
+  <section id="acctSec">
     <h3>Account</h3>
     <div class="opt"><span id="sWho"></span><div><button type="button" id="signOut2">Sign out</button></div></div>
   </section>
@@ -816,7 +825,7 @@ function route(){
   if(h==='calendar'){h='history';hView='cal';renderHistory()}
   show(VIEWS.some(([k])=>k===h)?h:'week');
 }
-function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v))}
+function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));if(v==='settings')requestAnimationFrame(spySet)}
 addEventListener('hashchange',route);
 $('#execSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;execF=b.dataset.x;$$('#execSeg button').forEach(x=>x.classList.toggle('on',x===b));renderAll()});
 
@@ -1506,7 +1515,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))closeModal();else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();renderPerf();$('#trackSec').hidden=$('#ampSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTrack();renderAmp()}$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();renderSnippets();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#snipSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();renderPerf();$('#trackSec').hidden=$('#ampSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTrack();renderAmp()}$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();renderSnippets();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#snipSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;renderSetNav();
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
 
 /* ---------------- performance (engagement tracking) ---------------- */
@@ -1729,6 +1738,21 @@ function ampHtml(p){if(p.status!=='live'||!canWrite())return '';
   if(!p.live_url||!ampList().length)return '';return `<p style="margin:8px 0 0"><button type="button" data-amp>Send team heads-up</button> <span class="muted small">Asks the team to react or comment in the first hour.</span></p>`}
 $('#drawer').addEventListener('click',e=>{if(e.target.closest('[data-amp]')&&cur)askAmplify(cur,true)});
 function renderAmp(){if(!$('#ampTo'))return;if(document.activeElement!==$('#ampTo'))$('#ampTo').value=ampList().join('\n')}
+
+/* ---------------- settings: pinned section links ---------------- */
+const setSecs=()=>$$('#v-settings>section').filter(x=>!x.hidden&&x.querySelector('h3'));
+function renderSetNav(){const nav=$('#setNav');if(!nav)return;const secs=setSecs();
+  const short={newsSec:'News',mailSec:'Emails',trackSec:'Tracking',ampSec:'Heads-up'};
+  nav.innerHTML=secs.map(x=>{const full=x.querySelector('h3').textContent.trim();return `<button type="button" data-sec="${esc(x.id)}"${short[x.id]?` title="${esc(full)}"`:''}>${esc(short[x.id]||full)}</button>`}).join('');spySet()}
+new ResizeObserver(()=>document.documentElement.style.setProperty('--snav',$('#setNav').offsetHeight+'px')).observe($('#setNav'));
+function spySet(){if(!$('#v-settings').classList.contains('on'))return;const secs=setSecs();if(!secs.length)return;
+  const line=($('#setNav').getBoundingClientRect().bottom||0)+24;let act=secs[0];
+  for(const x of secs)if(x.getBoundingClientRect().top<=line)act=x;
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)act=secs[secs.length-1];
+  $$('#setNav button').forEach(b=>{const on=b.dataset.sec===act.id;if(on&&!b.classList.contains('on')){const n=$('#setNav');const l=b.offsetLeft-n.offsetLeft,r=l+b.offsetWidth;if(l<n.scrollLeft||r>n.scrollLeft+n.clientWidth)n.scrollTo({left:l-16})}b.classList.toggle('on',on);b.setAttribute('aria-current',on?'true':'false')})}
+let spyRaf=0;addEventListener('scroll',()=>{if(spyRaf)return;spyRaf=requestAnimationFrame(()=>{spyRaf=0;spySet()})},{passive:true});
+$('#setNav').addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(!b)return;const x=document.getElementById(b.dataset.sec);if(!x)return;
+  x.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});const h=x.querySelector('h3');h.setAttribute('tabindex','-1');h.focus({preventScroll:true})});
 
 /* ---------------- start ---------------- */
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const em=$('#email').value.trim();$('#loginMsg').textContent='Sending…';
