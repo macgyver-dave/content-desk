@@ -345,7 +345,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:8px;margin-top:12px}
 .tile b{font-size:22px}
 .tile{background:var(--bg);border:1px solid color-mix(in srgb,var(--x) 18%,var(--line));border-radius:10px;padding:10px 12px}
-.tile span{display:block;font-size:12px;color:var(--soft)}
+.tile span{display:block;font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile b{display:block;font-size:24px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
 .tile small{display:block;font-size:12px;color:var(--soft)}
 .psec{margin-top:28px}
@@ -1531,10 +1531,10 @@ function renderPerf(){if(!$('#pfBody'))return;
   if(!rows.length){$('#pfBody').innerHTML=h+`<div class="empty">${S.metricsOff?'Run update_10.sql in Supabase to turn on engagement tracking.':S.metrics.length?'No tracked posts in this date range.':'No numbers yet. Live posts with a live link get checked every morning, and you can import a LinkedIn analytics export for impressions.'}</div>`;return}
   h+=`<div class="tiles">${execs.map(x=>{const rs=rows.filter(r=>r.p.exec===x),ms=rs.map(r=>r.m);if(!rs.length)return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small">No tracked posts in this range.</p></div>`;
     const ni=cntOf(ms.map(m=>m.impressions));
-    const tile=(l,v,sub)=>`<div class="tile"><span>${esc(l)}</span><b>${v}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
+    const tile=(l,v,sub,full)=>`<div class="tile"${full?` title="${esc(full)}"`:''}><span>${esc(l)}</span><b>${v}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
     return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small" style="margin:0">${rs.length} tracked post${rs.length===1?'':'s'}, averages per post</p><div class="tgrid">
       ${tile('Reactions',nf(avg(ms.map(m=>m.reactions))))}${tile('Comments',nf(avg(ms.map(m=>m.comments))))}${tile('Reposts',nf(avg(ms.map(m=>m.reposts))))}
-      ${tile('Impressions',nf(avg(ms.map(m=>m.impressions))),ni?(ni<rs.length?`from ${ni} of ${rs.length} posts`:''):'import an export')}${tile('Engagement rate',pct(avg(ms.map(m=>m.rate))),ni?'':'needs impressions')}</div></div>`}).join('')}</div>`;
+      ${tile('Impressions',nf(avg(ms.map(m=>m.impressions))),ni?(ni<rs.length?`from ${ni} of ${rs.length} posts`:''):'import an export')}${tile('Eng. rate',pct(avg(ms.map(m=>m.rate))),ni?'':'needs impressions','Engagement rate: reactions, comments and reposts divided by impressions')}</div></div>`}).join('')}</div>`;
   // original vs response
   h+=`<div class="psec"><h3>Originals and responses</h3><p class="muted small" style="margin:0 0 10px">Average per post.</p><div class="scroll"><table class="tb2 stack"><thead><tr><th>Exec</th><th>Type</th><th class="n">Posts</th><th class="n">Reactions</th><th class="n">Comments</th><th class="n">Reposts</th><th class="n">Impressions</th><th class="n">Engagement rate</th></tr></thead><tbody>${execs.flatMap(x=>['original','response'].map(k=>{const ms=rows.filter(r=>r.p.exec===x&&r.p.kind===k).map(r=>r.m);if(!ms.length)return '';
     return `<tr><td data-l="Exec">${xchip(x)}</td><td data-l="Type">${k==='original'?'Original':'Response'}</td><td class="n" data-l="Posts">${ms.length}</td><td class="n" data-l="Reactions">${nf(avg(ms.map(m=>m.reactions)))}</td><td class="n" data-l="Comments">${nf(avg(ms.map(m=>m.comments)))}</td><td class="n" data-l="Reposts">${nf(avg(ms.map(m=>m.reposts)))}</td><td class="n" data-l="Impressions">${nf(avg(ms.map(m=>m.impressions)))}</td><td class="n" data-l="Engagement rate">${pct(avg(ms.map(m=>m.rate)))}</td></tr>`})).join('')}</tbody></table></div></div>`;
@@ -1557,7 +1557,7 @@ function renderPostPerf(){const box=$('#pPerf');if(!box)return;if(!cur||cur._pen
   if(!m){box.innerHTML=p.status==='live'?`<p class="small muted" style="margin:4px 0 0">${p.live_url?'Reactions, comments and reposts are checked about 1, 3 and 7 days after the post date.':'Paste the live link above to track this post\'s reactions and comments.'}</p>`:'';return}
   const cp=['1d','3d','7d'].filter(k=>m.cps[k]).map(k=>`Day ${k.slice(0,-1)}: ${nf(m.cps[k].reactions)} reactions, ${nf(m.cps[k].comments)} comments`);
   const t=d=>d?esc(new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric'})):'';
-  box.innerHTML=`<div class="pperf"><h4>Performance</h4><div class="nums"><span><b>${nf(m.reactions)}</b> reactions</span><span><b>${nf(m.comments)}</b> comments</span><span><b>${nf(m.reposts)}</b> reposts</span><span><b>${nf(m.impressions)}</b> impressions</span>${m.rate!=null?`<span><b>${pct(m.rate)}</b> engagement rate</span>`:''}</div>
+  box.innerHTML=`<div class="pperf"><h4>Performance</h4><div class="nums">${[['reactions','reaction'],['comments','comment'],['reposts','repost'],['impressions','impression']].map(([k,w])=>`<span><b>${nf(m[k])}</b> ${w}${m[k]===1?'':'s'}</span>`).join('')}${m.rate!=null?`<span><b>${pct(m.rate)}</b> engagement rate</span>`:''}</div>
     <div class="cps">${cp.length?esc(cp.join(' · '))+' · ':''}Updated ${t(m.checked)}${m.impressions==null?' · Impressions come from a LinkedIn export (Performance > Import LinkedIn export)':''}</div>
     ${m.tops.length?`<details><summary>Top comments (${m.tops.length})</summary>${m.tops.map(c=>`<div class="pcm"><div class="by"><b>${esc(c.author||'Someone')}</b>${c.likes?` · ${esc(c.likes)} likes`:''}${c.date?' · '+esc(String(c.date).slice(0,10)):''}</div><div style="white-space:pre-line">${esc(c.text)}</div></div>`).join('')}</details>`:''}</div>`}
 
@@ -1605,8 +1605,8 @@ function parseWorkbook(wb){const sheets=wb.SheetNames.map(n=>({name:n,rows:XLSX.
     if(!o.url){const u=row.find(isLiUrl);if(u)o.url=String(u).trim()}}
   if(o.impressions!=null||o.reactions!=null)return {kind:'single',rows:[o]};
   return {kind:'none',rows:[]}}
-function matchRow(r,x,taken){const ps=S.posts.filter(p=>p.exec===x&&p.status!=='stalled');const id=actId(r.url);
-  if(id){const p=ps.find(q=>actId(q.live_url)===id);if(p)return {p,how:'link'}}
+function matchRow(r,x,taken){const ps=S.posts.filter(p=>p.exec===x&&p.status!=='stalled');const id=actId(r.url);const ids=[id,r.alt_id].filter(Boolean);
+  if(ids.length){const p=ps.find(q=>ids.includes(actId(q.live_url)));if(p)return {p,how:'link'}}
   if(r.date){const c=ps.filter(q=>q.posted_date===r.date&&!taken.has(q.id)&&(!q.live_url||!id||!actId(q.live_url)));if(c.length===1)return {p:c[0],how:'date'}}
   return {p:null,how:'none'}}
 function impChoices(x){const t=new Date();return S.posts.filter(p=>p.exec===x&&p.posted_date&&p.status!=='stalled'&&(t-pd(p.posted_date))/864e5<=400).sort((a,b)=>b.posted_date.localeCompare(a.posted_date)).slice(0,80)}
@@ -1630,14 +1630,14 @@ $('#impBox').addEventListener('click',async e=>{const b=e.target.closest('[data-
     for(const r of imp.rows){if(!r.pid)continue;const p=S.posts.find(q=>String(q.id)===String(r.pid));if(!p)continue;
       const key={post_id:p.id,source:'linkedin_export',checkpoint:'export:'+day};const old=S.metrics.find(m=>String(m.post_id)===String(p.id)&&m.source===key.source&&m.checkpoint===key.checkpoint)||{};
       const v=f=>r[f]!=null?r[f]:(old[f]??null);
-      rows.push({...key,impressions:v('impressions'),members_reached:v('members_reached'),engagements:v('engagements'),reactions:v('reactions'),comments:v('comments'),reposts:v('reposts'),extra:{saves:r.saves??null,sends:r.sends??null,linkedin_url:r.url||null,linkedin_date:r.date||null}});
+      rows.push({...key,impressions:v('impressions'),members_reached:v('members_reached'),engagements:v('engagements'),reactions:v('reactions'),comments:v('comments'),reposts:v('reposts'),extra:{saves:r.saves??null,sends:r.sends??null,linkedin_url:r.url||null,linkedin_id:r.alt_id||null,linkedin_date:r.date||null}});
       if(r.url&&!p.live_url&&actId(r.url))links.push({id:p.id,live_url:r.url})}
     try{await api.saveMetrics(rows);for(const l of links)await api.savePost(l);const n=rows.length;imp=null;renderImp();renderAll();toast(`Saved numbers for ${n} post${n===1?'':'s'}${links.length?` and ${links.length} live link${links.length===1?'':'s'}`:''}`)}catch(err){b.disabled=false;toast(err.message)}}});
 $('#impBox').addEventListener('change',async e=>{
   if(e.target.matches('[data-ir]')){const r=imp.rows[+e.target.dataset.ir];r.pid=e.target.value||null;r.how=r.pid?'picked':'none';r.saveLink=false;renderImp();return}
   if(e.target.id!=='impFile'||!e.target.files.length)return;const files=[...e.target.files];imp.files=files.map(f=>f.name).join(', ');imp.err='';imp.rows=null;renderImp();
   try{await loadXlsx();let all=[];
-    for(const f of files){const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const res=parseWorkbook(wb);if(res.kind==='none')throw Error(`Couldn't find post numbers in ${f.name}. Use the Export button on LinkedIn's post analytics page, then pick that file.`);all=all.concat(res.rows)}
+    for(const f of files){const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const res=parseWorkbook(wb);const fid=(f.name.match(/(\d{15,})/)||[])[1];if(fid&&res.kind==='single')res.rows.forEach(r=>{if(fid!==actId(r.url))r.alt_id=fid});if(res.kind==='none')throw Error(`Couldn't find post numbers in ${f.name}. Use the Export button on LinkedIn's post analytics page, then pick that file.`);all=all.concat(res.rows)}
     const taken=new Set();imp.rows=all.map(r=>{const m=matchRow(r,imp.exec,taken);if(m.p)taken.add(m.p.id);return {...r,pid:m.p?m.p.id:null,how:m.how,saveLink:m.how==='date'&&!m.p.live_url&&!!actId(r.url)}}).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   }catch(err){imp.err=err.message}renderImp()});
 
