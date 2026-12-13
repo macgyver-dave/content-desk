@@ -768,7 +768,7 @@ const api=DEMO?{
     const {data:nw}=await sb.from('news_items').select('*').order('published_at',{ascending:false}).limit(400);S.news=nw||[];
     await this.loadMetrics();await this.loadLiComments();
   },
-  async loadLiComments(){const {data,error}=await sb.from('post_comments').select('*').order('first_seen_at',{ascending:false}).limit(2000);if(error){S.licomOff=true;S.licom=[];return}S.licomOff=false;S.licom=data||[]},
+  async loadLiComments(){const {data,error}=await sb.from('post_comments').select('*').order('first_seen_at',{ascending:false}).limit(2000);if(error){S.licomOff=/post_comments|PGRST205|42P01/i.test(error.message+' '+(error.code||''))?'missing':'error';S.licomErr=error.message;S.licom=[];return}S.licomOff=false;S.licom=data||[]},
   async setComment(id,st){const {error}=await sb.from('post_comments').update({status:st,handled_by:st==='new'?null:me.email,handled_at:st==='new'?null:new Date().toISOString()}).eq('id',id);if(error)throw Error(error.message);const c=S.licom.find(x=>String(x.id)===String(id));if(c)Object.assign(c,{status:st,handled_by:st==='new'?null:me.email,handled_at:st==='new'?null:new Date().toISOString()})},
   async loadMetrics(){const all=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('post_metrics').select('*').order('captured_at').range(from,from+999);if(error){S.metricsOff=/post_metrics/.test(error.message);S.metrics=[];return}all.push(...data);if(data.length<1000)break}S.metricsOff=false;S.metrics=all},
   async saveMetrics(rows){const {error}=await sb.from('post_metrics').upsert(rows.map(r=>({...r,created_by:me.email})),{onConflict:'post_id,source,checkpoint'});if(error)throw Error(/post_metrics/.test(error.message)?'Engagement tracking isn\'t set up yet: run update_10.sql in Supabase.':error.message);await this.loadMetrics()},
@@ -1571,7 +1571,12 @@ function renderPerf(){if(!$('#pfBody'))return;
   const empty=`<div class="empty">${S.metricsOff?'Run update_10.sql in Supabase to turn on engagement tracking.':S.metrics.length?'No tracked posts in this date range.':'No numbers yet. Live posts with a live link get checked every morning, and you can import a LinkedIn analytics export for impressions.'}</div>`;
   let h='';
   if(pfTab==='comments'){
-    h+=waiting.length?waitingQueue(execs,'Waiting for a reply',true):`<div class="empty" style="margin-bottom:24px">${S.licomOff?'Run update_12.sql in Supabase to collect comments.':'No comments waiting for a reply.'}</div>`;
+    const anyCom=S.licom.some(c=>{const p=postOf(c.post_id);return p&&execs.includes(p.exec)});
+    const msg=S.licomOff==='missing'?(me.role==='admin'?'<b>Comment tracking isn\'t switched on yet.</b><br>Run update_12.sql in Supabase (SQL Editor), then reload this page. Comments from the checks already made will appear after the next morning check.':'Comment tracking isn\'t switched on yet.')
+      :S.licomOff==='error'?`Couldn't load comments: ${esc(S.licomErr||'')}. Try reloading the page.`
+      :!anyCom?'<b>No comments yet.</b><br>Each live post is checked about 1, 3 and 7 days after it goes out (it needs its live link). Comments found then show up here'+((S.settings.comment_alerts||'both')!=='off'?', and the exec gets an email so they can reply on LinkedIn.':'.')
+      :'<b>All caught up.</b><br>No comments are waiting for a reply.';
+    h+=waiting.length?waitingQueue(execs,'Waiting for a reply',true):`<div class="empty" style="margin-bottom:24px;line-height:1.7">${msg}</div>`;
     const done=S.licom.filter(c=>c.status!=='new').map(c=>({c,p:postOf(c.post_id)})).filter(({p})=>p&&execs.includes(p.exec)).sort((a,b)=>String(b.c.handled_at||b.c.first_seen_at).localeCompare(String(a.c.handled_at||a.c.first_seen_at))).slice(0,40);
     if(done.length){const rep=done.filter(x=>x.c.status==='replied').length;
       h+=`<div class="queue"><h3>Handled</h3><p class="muted small" style="margin:-4px 0 6px">The latest ${done.length}: ${rep} replied, ${done.length-rep} marked as not needing a reply.</p>${done.map(({c,p})=>cmHtml(c,p,true)).join('')}</div>`}
