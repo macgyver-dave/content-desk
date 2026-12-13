@@ -1786,6 +1786,7 @@ $('#signOut').onclick=$('#signOut2').onclick=async()=>{await sb.auth.signOut();l
 $('#demoRole').addEventListener('change',e=>{api.setRole(e.target.value);closeDrawer();renderAll();route()});
 
 (async()=>{
+  if(!window.TRACKER_CONFIG&&/github\.io$/.test(location.hostname)){$('#login').hidden=false;$('#execSeg').hidden=true;$('#email').closest('div').hidden=true;$('#loginForm button').hidden=true;$('#loginMsg').textContent='The app\'s settings file (config.js) didn\'t load, so it can\'t connect. GitHub may still be publishing an update: wait a minute and reload the page.';return}
   if(DEMO){$('#demo').style.display='block'}
   else if(!window.supabase){$('#login').hidden=false;$('#loginMsg').textContent='Could not load the sign-in library. Check your connection and reload.';return}
   let ok;try{ok=await api.init()}catch(e){ok=false;console.error(e)}
