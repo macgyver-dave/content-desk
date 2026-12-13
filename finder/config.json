@@ -219,5 +219,20 @@
       "#opentowork"
     ],
     "english_only": true
+  },
+  "metrics": {
+    "_help": "Settings for the daily engagement check. The app's Settings page has the pause switch and the spending limit; those win over default_limit_usd.",
+    "apify_actor": "gio21~linkedin-post-scraper",
+    "checkpoints_days": [
+      1,
+      3,
+      7
+    ],
+    "max_comments": 10,
+    "cost_per_post_usd": 0.005,
+    "max_spend_per_run_usd": 0.15,
+    "monthly_credit_usd": 5.0,
+    "finder_cost_per_run_usd": 0.45,
+    "default_limit_usd": 4.5
   }
 }
