@@ -377,6 +377,12 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 .pcm{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
 .pcm .by{font-size:12px;color:var(--soft)}
 .pcm .by b{color:var(--ink)}
+.pcm .by a{color:inherit}
+.cst{font-weight:600}.cst.wait{color:var(--st-in_review)}.cst.ok{color:var(--ok)}
+.cmacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.cmacts button,.cmacts .btnl{min-height:34px;padding:5px 12px;font-size:14px}
+.btnl{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;color:var(--ink);text-decoration:none}
+.queue .pcm{padding:10px 0}
+.cmmore summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0;border-top:1px solid var(--line)}
 @media(max-width:600px){#v-perf .stack td,#v-perf .stack td.n{padding:3px 0;padding-inline-start:8em;border:0;text-align:start}#v-perf .stack tr{border-bottom:1px solid var(--line)}#v-perf .bars .tbar{max-width:40vw}}
 </style>
 <section class="view" id="v-perf">
@@ -465,7 +471,14 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
     <div class="opt"><span>Stop checks at</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>$</span><input id="trkLimit" type="number" min="0" max="5" step="0.25" style="max-width:110px" aria-label="Spending limit in dollars"><span class="muted small">of the $5 monthly Apify credit</span><button type="button" id="trkSave">Save</button></div></div>
     <div class="opt"><span>Live-link reminders go to</span><div style="display:flex;gap:8px;align-items:center"><input id="trkTo" type="email" placeholder="you@macgyvermarketing.com"><button type="button" id="trkToSave">Save</button></div></div>
     <p class="muted small" style="margin:6px 0 0">On a scheduled post's post date it switches to Live, and if it has no live link yet, this address gets an email that morning (and once more two days later), sent from the same Gmail as the approval emails.</p>
+    <div class="opt"><span>Comment alerts go to</span><div class="seg" id="cmTo"><button type="button" data-v="both">The exec and me</button><button type="button" data-v="exec">Only the exec</button><button type="button" data-v="me">Only me</button><button type="button" data-v="off">Off</button></div></div>
+    <p class="muted small" style="margin:6px 0 0">After each check, new comments on a post are emailed so the exec can reply on LinkedIn. "Me" is the live-link reminder address above. Comments also show on This week and Performance either way.</p>
     <p class="small" id="trkStatus" style="margin:14px 0 0"></p>
+  </section>
+  <section id="ampSec">
+    <h3>Team heads-up</h3>
+    <p class="muted small" style="margin:0">When you paste a live link on a post that went out today, the app offers to email these people, so they can react or comment in the first hour. Each gets their own email from the same Gmail as the approval emails. Leave it empty to turn this off.</p>
+    <div class="opt" style="align-items:start"><label for="ampTo">Send to</label><div style="display:grid;gap:8px;flex:1"><textarea id="ampTo" rows="4" placeholder="One email address per line"></textarea><div><button type="button" id="ampSave">Save list</button></div></div></div>
   </section>
   <section>
     <h3>Account</h3>
@@ -683,7 +696,7 @@ const needsLink=p=>!p.live_url&&!!p.posted_date&&(p.status==='live'||p.status===
 const CFG={...(window.TRACKER_CONFIG||{})};CFG.supabaseUrl=String(CFG.supabaseUrl||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'');CFG.supabaseAnonKey=String(CFG.supabaseAnonKey||'').trim();
 const DEMO=!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
 let sb=null, me={email:'',name:'',role:null,exec:null};
-const S={posts:[],finds:[],members:[],notes:{},settings:{},outbox:[],news:[],comments:[],metrics:[],metricsOff:false};
+const S={posts:[],finds:[],members:[],notes:{},settings:{},outbox:[],news:[],comments:[],metrics:[],metricsOff:false,licom:[],licomOff:false};
 
 const api=DEMO?{
   async init(){
@@ -692,7 +705,7 @@ const api=DEMO?{
     let n=0;S.posts=d.posts.map(p=>({id:'p'+(++n),draft:'',...p}));S.finds=d.finds||[];
     S.members=[{email:'you@macgyvermarketing.com',name:'You',role:'admin',exec:null},{email:'chris@cybrary.it',name:'Chris Murphy',role:'approver',exec:'chris'},{email:'nick@cybrary.it',name:'Nick Misner',role:'approver',exec:'nick'},{email:'colleague@macgyvermarketing.com',name:'MacGyver colleague',role:'viewer',exec:null}];
     S.notes={};for(const p of S.posts)if(p._notes){S.notes[p.id]=p._notes;delete p._notes}
-    S.settings={};S.outbox=[];S.news=d.news||[];S.metrics=demoMetrics();S.comments=(d.comments||[]).map((c,i)=>({id:'dc'+i,...c,post_id:S.posts[c._post]?.id}));
+    S.settings={};S.outbox=[];S.news=d.news||[];S.metrics=demoMetrics();S.licom=demoComments();S.comments=(d.comments||[]).map((c,i)=>({id:'dc'+i,...c,post_id:S.posts[c._post]?.id}));
     this.setRole('admin');return true;
   },
   setRole(r){const m={admin:S.members[0],chris:S.members[1],nick:S.members[2],viewer:S.members[3]}[r];me={...m}},
@@ -712,6 +725,7 @@ const api=DEMO?{
   async queueEmail(r){S.outbox.unshift({...r,id:S.outbox.length+1,created_at:new Date().toISOString(),sent_at:new Date().toISOString()})},
   async outbox(id){return S.outbox.filter(r=>r.post_id===id||(r.post_ids||[]).includes(id))},
   async saveSetting(k,v){S.settings[k]=v},
+  async setComment(id,st){const c=S.licom.find(x=>String(x.id)===String(id));if(c)Object.assign(c,{status:st,handled_by:st==='new'?null:me.email,handled_at:st==='new'?null:new Date().toISOString()})},
   async saveMetrics(rows){S.metrics=[...S.metrics];for(const r of rows){const i=S.metrics.findIndex(m=>m.post_id===r.post_id&&m.source===r.source&&m.checkpoint===r.checkpoint);const row={id:Date.now()+Math.random(),captured_at:new Date().toISOString(),...r};i<0?S.metrics.push(row):S.metrics[i]={...S.metrics[i],...row}}},
   async uploadImage(id,file){const path=`${id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,'_')}`;this.imgs[path]=URL.createObjectURL(file);return path},
   async imageUrl(path){return this.imgs[path]||''},
@@ -737,8 +751,10 @@ const api=DEMO?{
     S.finds=f||[];
     const {data:st}=await sb.from('app_settings').select('*');S.settings=Object.fromEntries((st||[]).map(r=>[r.key,r.value]));
     const {data:nw}=await sb.from('news_items').select('*').order('published_at',{ascending:false}).limit(400);S.news=nw||[];
-    await this.loadMetrics();
+    await this.loadMetrics();await this.loadLiComments();
   },
+  async loadLiComments(){const {data,error}=await sb.from('post_comments').select('*').order('first_seen_at',{ascending:false}).limit(2000);if(error){S.licomOff=true;S.licom=[];return}S.licomOff=false;S.licom=data||[]},
+  async setComment(id,st){const {error}=await sb.from('post_comments').update({status:st,handled_by:st==='new'?null:me.email,handled_at:st==='new'?null:new Date().toISOString()}).eq('id',id);if(error)throw Error(error.message);const c=S.licom.find(x=>String(x.id)===String(id));if(c)Object.assign(c,{status:st,handled_by:st==='new'?null:me.email,handled_at:st==='new'?null:new Date().toISOString()})},
   async loadMetrics(){const all=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('post_metrics').select('*').order('captured_at').range(from,from+999);if(error){S.metricsOff=/post_metrics/.test(error.message);S.metrics=[];return}all.push(...data);if(data.length<1000)break}S.metricsOff=false;S.metrics=all},
   async saveMetrics(rows){const {error}=await sb.from('post_metrics').upsert(rows.map(r=>({...r,created_by:me.email})),{onConflict:'post_id,source,checkpoint'});if(error)throw Error(/post_metrics/.test(error.message)?'Engagement tracking isn\'t set up yet: run update_10.sql in Supabase.':error.message);await this.loadMetrics()},
   async savePost(p){const row={...p};delete row.created_at;delete row.updated_at;delete row.updated_by;
@@ -767,7 +783,7 @@ const api=DEMO?{
   async imageUrl(path){const c=this.urls[path];if(c&&c.exp>Date.now())return c.url;const {data,error}=await sb.storage.from('post-images').createSignedUrl(path,3600);if(error)return '';this.urls[path]={url:data.signedUrl,exp:Date.now()+3e6};return data.signedUrl},
   async removeImage(path){await sb.storage.from('post-images').remove([path])},
   live(){let t;const re=()=>{clearTimeout(t);t=setTimeout(async()=>{await this.load();renderAll();if(cur)refreshDrawer()},600)};
-    sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).on('postgres_changes',{event:'*',schema:'public',table:'post_comments'},()=>{if(cur)loadComments()}).on('postgres_changes',{event:'*',schema:'public',table:'email_outbox'},()=>{if(cur)loadMail()}).on('postgres_changes',{event:'*',schema:'public',table:'post_metrics'},()=>{clearTimeout(this.mt);this.mt=setTimeout(async()=>{await this.loadMetrics();renderPerf();if(cur)renderPostPerf()},800)}).on('postgres_changes',{event:'*',schema:'public',table:'app_settings'},()=>{clearTimeout(this.st);this.st=setTimeout(async()=>{const {data:st}=await sb.from('app_settings').select('*');S.settings=Object.fromEntries((st||[]).map(r=>[r.key,r.value]));renderPerf();if(me.role==='admin')renderTrack()},800)}).subscribe()}
+    sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).on('postgres_changes',{event:'*',schema:'public',table:'post_comments'},()=>{if(cur)loadComments()}).on('postgres_changes',{event:'*',schema:'public',table:'email_outbox'},()=>{if(cur)loadMail()}).on('postgres_changes',{event:'*',schema:'public',table:'post_comments'},()=>{clearTimeout(this.ct);this.ct=setTimeout(async()=>{await this.loadLiComments();renderPerf();renderWeek();nav();if(cur)renderPostPerf()},800)}).on('postgres_changes',{event:'*',schema:'public',table:'post_metrics'},()=>{clearTimeout(this.mt);this.mt=setTimeout(async()=>{await this.loadMetrics();renderPerf();if(cur)renderPostPerf()},800)}).on('postgres_changes',{event:'*',schema:'public',table:'app_settings'},()=>{clearTimeout(this.st);this.st=setTimeout(async()=>{const {data:st}=await sb.from('app_settings').select('*');S.settings=Object.fromEntries((st||[]).map(r=>[r.key,r.value]));renderPerf();if(me.role==='admin')renderTrack()},800)}).subscribe()}
 };
 const canWrite=()=>me.role==='admin'||me.role==='writer';
 const canApprove=p=>me.role==='approver'&&me.exec===p.exec;
@@ -785,7 +801,7 @@ function setSub(x){sub=x;$$('.tabs a').forEach(a=>a.classList.toggle('on',a.data
 const visible=()=>S.posts.filter(p=>execF==='all'||p.exec===execF);
 function nav(){
   const newFinds=S.finds.filter(f=>f.state==='new'&&(execF==='all'||f.exec===execF)&&passMin(f)).length;
-  const myQ=S.posts.filter(p=>p.status==='in_review'&&me.role==='approver'&&p.exec===me.exec).length+(canWrite()?S.posts.filter(p=>(execF==='all'||p.exec===execF)&&needsLink(p)).length:0);
+  const myQ=S.posts.filter(p=>p.status==='in_review'&&me.role==='approver'&&p.exec===me.exec).length+(me.role==='approver'?waitingComments([me.exec]).length:0)+(canWrite()?S.posts.filter(p=>(execF==='all'||p.exec===execF)&&needsLink(p)).length:0);
   $('#nav').innerHTML=VIEWS.map(([k,l])=>`<a href="#${k==='new'?sub:k}" data-v="${k}">${esc(l)}${k==='new'&&newFinds&&canWrite()?` <b>${newFinds}</b>`:''}${k==='week'&&myQ?` <b>${myQ}</b>`:''}</a>`).join('');
   const v=$('.view.on');if(v)$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v.id.slice(2)));
   const rc=$('#repCount');rc.hidden=!newFinds;rc.textContent=newFinds;
@@ -833,6 +849,7 @@ function renderWeek(){
   const attn=visible().filter(p=>['changes_requested','approved','drafting','idea'].includes(p.status)&&!inWeek(p,m)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
   const nl=canWrite()?visible().filter(needsLink).sort((a,b)=>b.posted_date.localeCompare(a.posted_date)):[];
   q+=nl.length?`<div class="queue overdue" style="margin:0 0 24px"><h3>Live now: add the live link</h3><p class="muted small" style="margin:-4px 0 10px">These went out on their post date. Open each one on LinkedIn, copy its link (the ••• menu > Copy link to post) and paste it into <b>Live post link</b>, so its reactions and comments get tracked.</p>${nl.map(linkRow).join('')}</div>`:'';
+  q+=waitingQueue(me.role==='approver'?[me.exec]:(execF==='all'?['chris','nick']:[execF]),me.role==='approver'?'Comments waiting for your reply':'Comments waiting for a reply');
   $('#approvalQ').innerHTML=q;
   $('#attnQ').innerHTML=attn.length?`<h3>Coming up and in progress</h3>${attn.slice(0,12).map(rowHtml).join('')}`:'';
 }
@@ -1370,7 +1387,7 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
 }
 async function loadMail(){if(!cur||cur._pending){$('#pMail').innerHTML='';return}const id=cur.id;let rows=[];try{rows=await api.outbox(id)}catch(e){}if(!cur||cur.id!==id)return;
   const r=rows[0];if(!r){$('#pMail').innerHTML='';return}
-  const what=r.kind==='link_reminder'?'Live-link reminder':r.kind==='reminder'?'Reminder email':r.kind==='feedback'?'Change request email':'Approval email',who=esc((r.to_name||r.to_email).split(' ')[0]);
+  const what=r.kind==='amplify'?'Team heads-up':r.kind==='comment_alert'?'Comment alert':r.kind==='link_reminder'?'Live-link reminder':r.kind==='reminder'?'Reminder email':r.kind==='feedback'?'Change request email':'Approval email',who=esc((r.to_name||r.to_email).split(' ')[0]);
   const t=d=>esc(new Date(d).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
   $('#pMail').innerHTML=r.error?`<p style="color:var(--bad);margin:0 0 10px">${what} to ${who} didn't send: ${esc(r.error)}</p>`:r.sent_at?`<p class="muted" style="margin:0 0 10px">${what} sent to ${who} on ${t(r.sent_at)}</p>`:`<p class="muted" style="margin:0 0 10px">${what} to ${who} is queued and goes out within a minute (queued ${t(r.created_at)}).</p>`}
 async function loadNotes(){loadMail();loadComments();if(!cur)return;if(cur._pending){$('#pNotes').innerHTML='<p class="muted small">Notes start once the post is saved.</p>';return}const id=cur.id;const ns=await api.notes(id);if(!cur||cur.id!==id)return;
@@ -1379,6 +1396,7 @@ async function loadNotes(){loadMail();loadComments();if(!cur)return;if(cur._pend
 function edit(k,v){if(k==='week')v=v===''?null:+v;if(k==='topics'&&Array.isArray(v)&&!v.length)v=null;if(['planned_date','posted_date','source_url','live_url','source_author','source_text'].includes(k)&&v==='')v=null;
   if(k==='status'&&v==='live'&&isFuture(cur.posted_date)){v='scheduled';toast(`Its post date (${fmt(cur.posted_date)}) is still ahead, so it's marked Scheduled. It switches to Live on that day.`)}
   if(k==='posted_date'&&cur.status==='live'&&isFuture(v)){cur.status='scheduled';dirty.status='scheduled';toast('That date is still ahead, so the post is now Scheduled. It switches to Live on that day.')}
+  if(k==='live_url'&&v&&!cur.live_url){const p=cur;clearTimeout(ampT);ampT=setTimeout(()=>maybeAskAmplify(p),1600)}
   cur[k]=v;dirty[k]=v;
   if(k==='planned_date'&&v&&!('week' in dirty)){const wk=nextWeekNum(cur.exec,v);if(wk&&wk!==cur.week){cur.week=wk;dirty.week=wk;$('#pWeek').value=wk}}
   if(k==='source_author'&&cur.kind==='response'&&(!cur.topic||/^Response to /.test(cur.topic))){cur.topic='Response to '+(v||'');dirty.topic=cur.topic;$('#pTopic').value=cur.topic}
@@ -1488,7 +1506,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))closeModal();else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();renderPerf();$('#trackSec').hidden=me.role!=='admin';if(me.role==='admin')renderTrack();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();renderSnippets();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#snipSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();renderPerf();$('#trackSec').hidden=$('#ampSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTrack();renderAmp()}$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();renderSnippets();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#snipSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
 
 /* ---------------- performance (engagement tracking) ---------------- */
@@ -1527,6 +1545,7 @@ function renderPerf(){if(!$('#pfBody'))return;
   const needLink=visible().filter(needsLink).sort((a,b)=>b.posted_date.localeCompare(a.posted_date));
   const rows=visible().filter(p=>p.status!=='stalled'&&inRange(p)).map(p=>({p,m:perfOf(p)})).filter(x=>x.m);
   let h='';
+  h+=waitingQueue(execs,'Comments waiting for a reply');
   if(needLink.length&&canWrite())h+=`<div class="queue overdue" style="margin:0 0 24px"><h3>Add the live link to track these</h3><p class="muted small" style="margin:-4px 0 10px">Open the post on LinkedIn, copy its link (the ••• menu > Copy link to post) and paste it into <b>Live post link</b>. The first check runs the morning after.</p>${needLink.map(linkRow).join('')}</div>`;
   if(!rows.length){$('#pfBody').innerHTML=h+`<div class="empty">${S.metricsOff?'Run update_10.sql in Supabase to turn on engagement tracking.':S.metrics.length?'No tracked posts in this date range.':'No numbers yet. Live posts with a live link get checked every morning, and you can import a LinkedIn analytics export for impressions.'}</div>`;return}
   h+=`<div class="tiles">${execs.map(x=>{const rs=rows.filter(r=>r.p.exec===x),ms=rs.map(r=>r.m);if(!rs.length)return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small">No tracked posts in this range.</p></div>`;
@@ -1543,6 +1562,7 @@ function renderPerf(){if(!$('#pfBody'))return;
     const tp=Object.keys(TOPICS[x]||{}).map(t=>{const ms=rs.filter(r=>postTopics(r.p).includes(t)).map(r=>r.m);return {t,n:ms.length,v:avg(ms.map(m=>m.eng))}}).filter(r=>r.n).sort((a,b)=>b.v-a.v);
     if(!tp.length)return '';const mx=Math.max(1,...tp.map(r=>r.v||0));
     return `<div class="queue x-${x}" style="margin-top:12px"><h3 style="font-size:18px">${esc(EXEC[x])}</h3><div class="scroll"><table class="tb2 stack bars"><colgroup><col style="width:30%"><col style="width:55%"><col style="width:15%"></colgroup><thead><tr><th>Topic</th><th>Avg engagements</th><th class="n">Posts</th></tr></thead><tbody>${tp.map(r=>`<tr title="${esc(r.t)}: ${esc(nf(r.v))} average engagements over ${r.n} post${r.n===1?'':'s'}"><td data-l="Topic"><b>${esc(r.t)}</b></td><td data-l="Avg engagements"><div class="bv"><div class="tbar" style="width:${Math.max(2,Math.round((r.v||0)/mx*220))}px"></div><span>${esc(nf(r.v))}</span></div></td><td class="n" data-l="Posts">${r.n}</td></tr>`).join('')}</tbody></table></div></div>`}).join('')||'<p class="muted small">Tag posts with topics to see this.</p>'}</div>`;
+  h+=wwSection(rows,execs);
   // table
   const key={date:r=>r.p.posted_date||'',reactions:r=>r.m.reactions??-1,comments:r=>r.m.comments??-1,reposts:r=>r.m.reposts??-1,impressions:r=>r.m.impressions??-1,rate:r=>r.m.rate??-1}[pfSort.k];
   rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*pfSort.d});
@@ -1554,16 +1574,18 @@ $('#pfBody').addEventListener('click',e=>{const t=e.target.closest('[data-ps]');
 /* numbers inside a post */
 function renderPostPerf(){const box=$('#pPerf');if(!box)return;if(!cur||cur._pending){box.innerHTML='';return}const p=cur,m=perfOf(p);
   if(!m&&p.status==='scheduled'&&isFuture(p.posted_date)){box.innerHTML=`<p class="small muted" style="margin:4px 0 0">Goes live ${esc(fmt(p.posted_date))}. That morning it switches to Live, and you get an email reminder to paste its live link here.</p>`;return}
-  if(!m){box.innerHTML=p.status==='live'?`<p class="small muted" style="margin:4px 0 0">${p.live_url?'Reactions, comments and reposts are checked about 1, 3 and 7 days after the post date.':'Paste the live link above to track this post\'s reactions and comments.'}</p>`:'';return}
+  if(!m){box.innerHTML=p.status==='live'?`<p class="small muted" style="margin:4px 0 0">${p.live_url?'Reactions, comments and reposts are checked about 1, 3 and 7 days after the post date.':'Paste the live link above to track this post\'s reactions and comments.'}</p>${ampHtml(p)}`:'';return}
   const cp=['1d','3d','7d'].filter(k=>m.cps[k]).map(k=>`Day ${k.slice(0,-1)}: ${nf(m.cps[k].reactions)} reactions, ${nf(m.cps[k].comments)} comments`);
   const t=d=>d?esc(new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric'})):'';
   box.innerHTML=`<div class="pperf"><h4>Performance</h4><div class="nums">${[['reactions','reaction'],['comments','comment'],['reposts','repost'],['impressions','impression']].map(([k,w])=>`<span><b>${nf(m[k])}</b> ${w}${m[k]===1?'':'s'}</span>`).join('')}${m.rate!=null?`<span><b>${pct(m.rate)}</b> engagement rate</span>`:''}</div>
     <div class="cps">${cp.length?esc(cp.join(' · '))+' · ':''}Updated ${t(m.checked)}${m.impressions==null?' · Impressions come from a LinkedIn export (Performance > Import LinkedIn export)':''}</div>
-    ${m.tops.length?`<details><summary>Top comments (${m.tops.length})</summary>${m.tops.map(c=>`<div class="pcm"><div class="by"><b>${esc(c.author||'Someone')}</b>${c.likes?` · ${esc(c.likes)} likes`:''}${c.date?' · '+esc(String(c.date).slice(0,10)):''}</div><div style="white-space:pre-line">${esc(c.text)}</div></div>`).join('')}</details>`:''}</div>`}
+    ${(()=>{const cs=comOf(p.id);if(cs.length){const w=cs.filter(c=>c.status==='new').length;return `<details ${w?'open':''}><summary>Comments (${cs.length}${w?`, ${w} waiting for a reply`:''})</summary>${cs.map(c=>cmHtml(c,p)).join('')}</details>`}
+      return m.tops.length?`<details><summary>Top comments (${m.tops.length})</summary>${m.tops.map(c=>`<div class="pcm"><div class="by"><b>${esc(c.author||'Someone')}</b>${c.likes?` · ${esc(c.likes)} likes`:''}${c.date?' · '+esc(String(c.date).slice(0,10)):''}</div><div style="white-space:pre-line">${esc(c.text)}</div></div>`).join('')}</details>`:''})()}${ampHtml(p)}</div>`}
 
 /* settings */
 function renderTrack(){if(!$('#trkOn'))return;const paused=S.settings.metrics_paused===true||S.settings.metrics_paused==='true';
   $$('#trkOn button').forEach(b=>b.classList.toggle('on',b.dataset.v===(paused?'paused':'on')));
+  $$('#cmTo button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.settings.comment_alerts||'both')));
   if(document.activeElement!==$('#trkLimit'))$('#trkLimit').value=S.settings.metrics_limit_usd??4.5;
   if(document.activeElement!==$('#trkTo'))$('#trkTo').value=S.settings.link_reminder_email||S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||'';
   const ts=trackStatus();$('#trkStatus').textContent=ts.txt;$('#trkStatus').style.color=ts.cls==='stop'?'var(--st-changes_requested)':ts.cls==='warn'?'var(--warn)':''}
@@ -1571,14 +1593,18 @@ $('#trkOn').addEventListener('click',async e=>{const b=e.target.closest('button'
 $('#trkToSave').onclick=async()=>{const v=$('#trkTo').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return toast('Enter an email address.');
   if(!S.members.some(m=>m.email.toLowerCase()===v.toLowerCase()))return toast('That address has to be on the team list.');
   try{await api.saveSetting('link_reminder_email',v);toast('Live-link reminders will go to '+v)}catch(e){toast(e.message)}};
+$('#cmTo').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{await api.saveSetting('comment_alerts',b.dataset.v);renderTrack();toast({both:'Comment alerts go to the exec and you',exec:'Comment alerts go only to the exec',me:'Comment alerts go only to you',off:'Comment alerts are off'}[b.dataset.v])}catch(err){toast(err.message)}});
+$('#ampSave').onclick=async()=>{const raw=$('#ampTo').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);const bad=raw.filter(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));if(bad.length)return toast('Not an email address: '+bad[0]);const list=[...new Set(raw.map(x=>x.toLowerCase()))];try{await api.saveSetting('amplify_emails',list);renderAmp();toast(list.length?`Heads-up list saved: ${list.length} ${list.length===1?'person':'people'}`:'Team heads-up turned off')}catch(err){toast(err.message)}};
 $('#trkSave').onclick=async()=>{const v=+$('#trkLimit').value;if(!(v>=0&&v<=5))return toast('Enter an amount from $0 to $5.');try{await api.saveSetting('metrics_limit_usd',v);renderTrack();toast(`Checks stop once $${v.toFixed(2)} of the credit is used`)}catch(e){toast(e.message)}};
 
+function demoComments(){const out=[];const t=new Date();const sample=[['Priya Shah','How are you measuring this on your team?'],['Marcus Lee','We saw the same thing after our last audit. The hard part is getting budget for it.'],['Dana Ortiz','Saving this for our next leadership meeting.']];
+  S.posts.filter(p=>p.status==='live'&&p.posted_date&&(t-pd(p.posted_date))/864e5<=10&&(t-pd(p.posted_date))/864e5>=1).slice(0,4).forEach((p,i)=>sample.slice(0,3-i%2).forEach(([a,x],j)=>out.push({id:'dc'+out.length,post_id:p.id,comment_key:'k'+out.length,author:a,text:x,likes:j,status:i===0&&j===0?'replied':'new',handled_by:i===0&&j===0?'seen on LinkedIn':null,handled_at:i===0&&j===0?new Date().toISOString():null,first_seen_at:new Date(t-j*36e5).toISOString()})));return out}
 /* demo numbers */
 function demoMetrics(){const out=[];let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;const t=new Date();
   for(const p of S.posts){if(p.status!=='live'||!p.posted_date)continue;const age=(t-pd(p.posted_date))/864e5;if(age>150||age<1)continue;
     const base=(p.exec==='chris'?60:110)*(0.5+rnd()*1.5)*(p.kind==='response'?0.7:1);
     for(const [k,f] of [['1d',.55],['3d',.85],['7d',1]])if(age>=+k[0])out.push({id:'dm'+out.length,post_id:p.id,source:'public',checkpoint:k,captured_at:new Date(pd(p.posted_date).getTime()+ +k[0]*864e5+15*36e5).toISOString(),reactions:Math.round(base*f),comments:Math.round(base*f*.12),reposts:Math.round(base*f*.04),top_comments:k==='7d'?[{author:'Sample commenter',text:'Sample comment: this matches what we see on our team.',likes:3}]:[]});
-    if(age>7&&rnd()>.3)out.push({id:'dm'+out.length,post_id:p.id,source:'linkedin_export',checkpoint:'export:demo',captured_at:new Date(pd(p.posted_date).getTime()+20*864e5).toISOString(),impressions:Math.round(base*(25+rnd()*30)),members_reached:Math.round(base*18)})}
+    if(age>7&&rnd()>.3)out.push({id:'dm'+out.length,post_id:p.id,source:'linkedin_export',checkpoint:'export:demo',captured_at:new Date(pd(p.posted_date).getTime()+20*864e5).toISOString(),impressions:Math.round(base*(25+rnd()*30)),members_reached:Math.round(base*18),extra:{publish_time:['8:15 AM','11:24 AM','2:40 PM'][Math.floor(rnd()*3)]}})}
   return out}
 
 /* ---------------- import a LinkedIn analytics export ---------------- */
@@ -1591,17 +1617,17 @@ function toIso(v){if(v==null||v==='')return null;if(v instanceof Date&&!isNaN(v)
   m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m)return `${m[3].length===2?'20'+m[3]:m[3]}-${pad(m[1])}-${pad(m[2])}`;
   const d=new Date(s);return isNaN(d)?null:iso(d)}
 function toNum(v){if(v==null||v==='')return null;if(typeof v==='number')return Math.round(v);const s=String(v).replace(/[,\s]/g,'');if(/%$/.test(s))return null;const n=parseFloat(s);return isNaN(n)?null:Math.round(n)}
-const FIELD=[['impressions',/^impressions?$/],['members_reached',/members reached|^reach/],['engagements',/^engagements?$/],['reactions',/^reactions?$/],['comments',/^comments?$/],['reposts',/^(reposts?|shares?)$/],['saves',/^saves?$/],['sends',/^sends/],['date',/(publish|post(ed)?)\s*date|^date$/],['url',/post url|^url$|^link$/]];
+const FIELD=[['impressions',/^impressions?$/],['members_reached',/members reached|^reach/],['engagements',/^engagements?$/],['reactions',/^reactions?$/],['comments',/^comments?$/],['reposts',/^(reposts?|shares?)$/],['saves',/^saves?$/],['sends',/^sends/],['publish_time',/publish time|^time$/],['date',/(publish|post(ed)?)\s*date|^date$/],['url',/post url|^url$|^link$/]];
 const fieldOf=label=>{const l=String(label||'').trim().toLowerCase().replace(/[:*]+$/,'');for(const [f,re] of FIELD)if(re.test(l))return f;return null};
 function parseWorkbook(wb){const sheets=wb.SheetNames.map(n=>({name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:true})}));
   const byKey={};const add=r=>{if(!r.url&&!r.date)return;const k=actId(r.url)||r.url||('d:'+r.date);const o=byKey[k]=byKey[k]||{};for(const [f,v] of Object.entries(r))if(v!=null&&o[f]==null)o[f]=v};
   // all-posts export: tables with a "Post URL" header
   for(const sh of sheets)sh.rows.forEach((row,ri)=>row.forEach((cell,ci)=>{if(!/^post url$/i.test(String(cell||'').trim()))return;
     const cols=[];for(let c=ci;c<row.length;c++){if(c>ci&&/^post url$/i.test(String(row[c]||'').trim()))break;const f=fieldOf(row[c]);if(row[c]==null||row[c]==='')break;cols.push([c,f])}
-    for(let r=ri+1;r<sh.rows.length;r++){const rr=sh.rows[r];if(!rr||!isLiUrl(rr[ci]))break;const o={};for(const [c,f] of cols){if(!f)continue;o[f]=f==='url'?String(rr[c]).trim():f==='date'?toIso(rr[c]):toNum(rr[c])}add(o)}}));
+    for(let r=ri+1;r<sh.rows.length;r++){const rr=sh.rows[r];if(!rr||!isLiUrl(rr[ci]))break;const o={};for(const [c,f] of cols){if(!f)continue;o[f]=f==='url'?String(rr[c]).trim():f==='date'?toIso(rr[c]):f==='publish_time'?String(rr[c]).trim():toNum(rr[c])}add(o)}}));
   if(Object.keys(byKey).length)return {kind:'all',rows:Object.values(byKey)};
   // single-post export: label / value pairs
-  const o={};for(const sh of sheets)for(const row of sh.rows){if(!row)continue;for(let c=0;c<row.length-1;c++){const f=fieldOf(row[c]);if(!f||o[f]!=null)continue;const v=row[c+1];if(v==null||v==='')continue;o[f]=f==='url'?(isLiUrl(v)?String(v).trim():null):f==='date'?toIso(v):toNum(v);break}
+  const o={};for(const sh of sheets)for(const row of sh.rows){if(!row)continue;for(let c=0;c<row.length-1;c++){const f=fieldOf(row[c]);if(!f||o[f]!=null)continue;const v=row[c+1];if(v==null||v==='')continue;o[f]=f==='url'?(isLiUrl(v)?String(v).trim():null):f==='date'?toIso(v):f==='publish_time'?(v instanceof Date?v.toTimeString().slice(0,5):String(v).trim()):toNum(v);break}
     if(!o.url){const u=row.find(isLiUrl);if(u)o.url=String(u).trim()}}
   if(o.impressions!=null||o.reactions!=null)return {kind:'single',rows:[o]};
   return {kind:'none',rows:[]}}
@@ -1630,7 +1656,7 @@ $('#impBox').addEventListener('click',async e=>{const b=e.target.closest('[data-
     for(const r of imp.rows){if(!r.pid)continue;const p=S.posts.find(q=>String(q.id)===String(r.pid));if(!p)continue;
       const key={post_id:p.id,source:'linkedin_export',checkpoint:'export:'+day};const old=S.metrics.find(m=>String(m.post_id)===String(p.id)&&m.source===key.source&&m.checkpoint===key.checkpoint)||{};
       const v=f=>r[f]!=null?r[f]:(old[f]??null);
-      rows.push({...key,impressions:v('impressions'),members_reached:v('members_reached'),engagements:v('engagements'),reactions:v('reactions'),comments:v('comments'),reposts:v('reposts'),extra:{saves:r.saves??null,sends:r.sends??null,linkedin_url:r.url||null,linkedin_id:r.alt_id||null,linkedin_date:r.date||null}});
+      rows.push({...key,impressions:v('impressions'),members_reached:v('members_reached'),engagements:v('engagements'),reactions:v('reactions'),comments:v('comments'),reposts:v('reposts'),extra:{saves:r.saves??null,sends:r.sends??null,linkedin_url:r.url||null,linkedin_id:r.alt_id||null,linkedin_date:r.date||null,publish_time:r.publish_time||old.extra&&old.extra.publish_time||null}});
       if(r.url&&!p.live_url&&actId(r.url))links.push({id:p.id,live_url:r.url})}
     try{await api.saveMetrics(rows);for(const l of links)await api.savePost(l);const n=rows.length;imp=null;renderImp();renderAll();toast(`Saved numbers for ${n} post${n===1?'':'s'}${links.length?` and ${links.length} live link${links.length===1?'':'s'}`:''}`)}catch(err){b.disabled=false;toast(err.message)}}});
 $('#impBox').addEventListener('change',async e=>{
@@ -1640,6 +1666,69 @@ $('#impBox').addEventListener('change',async e=>{
     for(const f of files){const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const res=parseWorkbook(wb);const fid=(f.name.match(/(\d{15,})/)||[])[1];if(fid&&res.kind==='single')res.rows.forEach(r=>{if(fid!==actId(r.url))r.alt_id=fid});if(res.kind==='none')throw Error(`Couldn't find post numbers in ${f.name}. Use the Export button on LinkedIn's post analytics page, then pick that file.`);all=all.concat(res.rows)}
     const taken=new Set();imp.rows=all.map(r=>{const m=matchRow(r,imp.exec,taken);if(m.p)taken.add(m.p.id);return {...r,pid:m.p?m.p.id:null,how:m.how,saveLink:m.how==='date'&&!m.p.live_url&&!!actId(r.url)}}).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   }catch(err){imp.err=err.message}renderImp()});
+
+/* ---------------- LinkedIn comments that need a reply ---------------- */
+const canHandle=p=>canWrite()||canApprove(p);
+const comOf=id=>S.licom.filter(c=>String(c.post_id)===String(id)).sort((a,b)=>String(a.first_seen_at).localeCompare(String(b.first_seen_at)));
+const postOf=id=>S.posts.find(p=>String(p.id)===String(id));
+function waitingComments(execs){return S.licom.filter(c=>c.status==='new'&&!c.exec_replied).map(c=>({c,p:postOf(c.post_id)})).filter(({p})=>p&&(!execs||execs.includes(p.exec))&&p.posted_date&&(new Date(todayIso())-new Date(p.posted_date))/864e5<=21).sort((a,b)=>String(b.c.first_seen_at).localeCompare(String(a.c.first_seen_at)))}
+function cmHtml(c,p,withPost){const can=canHandle(p);const when=c.handled_at?new Date(c.handled_at).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
+  const st=c.status==='replied'?`<span class="cst ok">Replied${c.handled_by==='seen on LinkedIn'?' (seen on LinkedIn)':''}${when?' · '+esc(when):''}</span>`:c.status==='skipped'?`<span class="cst">No reply needed</span>`:`<span class="cst wait">Waiting for a reply</span>`;
+  const au=safeUrl(c.author_url)?`<a href="${esc(c.author_url)}" target="_blank" rel="noopener"><b>${esc(c.author||'Someone')}</b></a>`:`<b>${esc(c.author||'Someone')}</b>`;
+  const acts=!can?'':c.status==='new'?`${safeUrl(p.live_url)?`<a class="btnl" href="${esc(p.live_url)}" target="_blank" rel="noopener">Reply on LinkedIn ↗</a>`:''}<button type="button" data-cmset="replied" data-cm="${esc(c.id)}">Mark replied</button><button type="button" class="ghost" data-cmset="skipped" data-cm="${esc(c.id)}">No reply needed</button>`:`<button type="button" class="ghost" data-cmset="new" data-cm="${esc(c.id)}">Undo</button>`;
+  return `<div class="pcm">${withPost?`<div class="small" style="margin-bottom:4px">${xchip(p.exec)} <a href="#post-${esc(p.id)}" data-open="${esc(p.id)}">${esc(postTitle(p))}</a></div>`:''}<div class="by">${au}${c.likes?` · ${esc(c.likes)} like${c.likes===1?'':'s'}`:''}${c.commented_at?' · '+esc(String(c.commented_at).slice(0,10)):''} · ${st}</div><div style="white-space:pre-line">${esc(c.text)}</div>${acts?`<div class="cmacts">${acts}</div>`:''}</div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-cmset]');if(!b)return;e.stopPropagation();b.disabled=true;
+  try{await api.setComment(b.dataset.cm,b.dataset.cmset);renderPerf();renderWeek();nav();if(cur)renderPostPerf();toast(b.dataset.cmset==='replied'?'Marked as replied':b.dataset.cmset==='skipped'?'Marked: no reply needed':'Back on the waiting list')}catch(err){b.disabled=false;toast(err.message)}},true);
+function waitingQueue(execs,title){const w=waitingComments(execs);if(!w.length)return '';const N=4;const more=w.length>N?`<details class="cmmore"><summary>Show ${w.length-N} more</summary>${w.slice(N,40).map(({c,p})=>cmHtml(c,p,true)).join('')}</details>`:'';
+  return `<div class="queue" style="margin:0 0 24px"><h3>${esc(title)} (${w.length})</h3><p class="muted small" style="margin:-4px 0 6px">A short reply from the exec keeps the conversation going and usually helps the post reach more people.</p>${w.slice(0,N).map(({c,p})=>cmHtml(c,p,true)).join('')}${more}</div>`}
+
+/* ---------------- what's working ---------------- */
+let wwDim='image';try{wwDim=localStorage.getItem('desk-wwdim')||'image'}catch(e){}
+const DOW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function pubTime(p){for(const m of metricsFor(p.id).slice().reverse()){const t=m.extra&&m.extra.publish_time;if(t)return t}return null}
+function hourOf(t){const m=String(t).match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i);if(!m)return null;let h=+m[1];if(m[3]){h=h%12+(/pm/i.test(m[3])?12:0)}return h}
+const WW={
+  image:{label:'Image',note:'Posts with an image attached in the app, against text-only posts.',order:['With an image','Text only'],of:p=>p.image_path?'With an image':'Text only'},
+  opening:{label:'Opening line',note:'Length of the first line, the part people read before deciding to click "…more".',order:['Short (under 70 characters)','Medium (70–140)','Long (over 140)'],of:p=>{const l=((p.draft||'').split('\n').find(x=>x.trim())||'').trim().length;return !l?null:l<70?'Short (under 70 characters)':l<=140?'Medium (70–140)':'Long (over 140)'}},
+  length:{label:'Post length',note:'Words in the whole post.',order:['Short (under 100 words)','Medium (100–200)','Long (over 200)'],of:p=>{const w=(p.draft||'').trim().split(/\s+/).filter(Boolean).length;return !w?null:w<100?'Short (under 100 words)':w<=200?'Medium (100–200)':'Long (over 200)'}},
+  day:{label:'Day',note:'Day of the week the post went out.',order:DOW,of:p=>p.posted_date?DOW[pd(p.posted_date).getDay()]:null},
+  time:{label:'Time of day',note:'Only posts with a single-post LinkedIn export, which is the only place the time comes from.',order:['Before 10 am','10 am – 1 pm','After 1 pm'],of:p=>{const h=hourOf(pubTime(p)||'');return h==null?null:h<10?'Before 10 am':h<13?'10 am – 1 pm':'After 1 pm'}},
+  kind:{label:'Original or response',note:'Original posts against responses to someone else\'s post.',order:['Original','Response'],of:p=>p.kind==='response'?'Response':'Original'}};
+function wwSection(rows,execs){const d=WW[wwDim]||WW.image;
+  let h=`<div class="psec"><h3>What's working</h3><p class="muted small" style="margin:0 0 10px">Average engagements per post, grouped by one thing at a time. These are hints, not proof: with only a few posts, one standout post can swing an average, so groups with fewer than 3 posts are greyed out.</p>
+  <div class="seg" id="wwDim" role="group" aria-label="Compare by" style="flex-wrap:wrap;margin-bottom:6px">${Object.entries(WW).map(([k,v])=>`<button type="button" data-ww="${k}" class="${k===wwDim?'on':''}">${esc(v.label)}</button>`).join('')}</div><p class="muted small" style="margin:0 0 4px">${esc(d.note)}</p>`;
+  h+=execs.map(x=>{const rs=rows.filter(r=>r.p.exec===x);const g={};for(const r of rs){const k=d.of(r.p);if(k)(g[k]=g[k]||[]).push(r.m)}
+    const gs=d.order.filter(k=>g[k]).map(k=>({k,n:g[k].length,v:avg(g[k].map(m=>m.eng)),rate:avg(g[k].map(m=>m.rate))}));
+    if(!gs.length)return `<div class="queue x-${x}" style="margin-top:12px"><h3 style="font-size:18px">${esc(EXEC[x])}</h3><p class="muted small">No posts with this information yet.</p></div>`;
+    const mx=Math.max(1,...gs.map(r=>r.v||0));const ok=gs.filter(r=>r.n>=3).sort((a,b)=>b.v-a.v);
+    let verdict='Not enough posts in at least two groups to compare yet.';
+    if(ok.length>=2){const [a,b]=ok;verdict=a.v>=b.v*1.3&&a.v-b.v>=1?`So far, "${a.k}" averages ${(a.v/Math.max(b.v,0.01)).toFixed(1)}× the engagements of "${b.k}" (${a.n} and ${b.n} posts).`:'No clear difference between the groups yet.'}
+    return `<div class="queue x-${x}" style="margin-top:12px"><h3 style="font-size:18px">${esc(EXEC[x])}</h3><p class="small" style="margin:0 0 8px">${esc(verdict)}</p><div class="scroll"><table class="tb2 stack bars"><colgroup><col style="width:30%"><col style="width:42%"><col style="width:14%"><col style="width:14%"></colgroup><thead><tr><th>Group</th><th>Avg engagements</th><th class="n">Eng. rate</th><th class="n">Posts</th></tr></thead><tbody>${gs.map(r=>`<tr style="${r.n<3?'opacity:.5':''}" title="${esc(r.k)}: ${esc(nf(r.v))} average engagements over ${r.n} post${r.n===1?'':'s'}${r.n<3?' (too few to judge)':''}"><td data-l="Group"><b>${esc(r.k)}</b></td><td data-l="Avg engagements"><div class="bv"><div class="tbar" style="width:${Math.max(2,Math.round((r.v||0)/mx*200))}px"></div><span>${esc(nf(r.v))}</span></div></td><td class="n" data-l="Eng. rate">${pct(r.rate)}</td><td class="n" data-l="Posts">${r.n}${r.n<3?' <span class="muted small">(too few)</span>':''}</td></tr>`).join('')}</tbody></table></div></div>`}).join('');
+  return h+'</div>'}
+$('#pfBody').addEventListener('click',e=>{const b=e.target.closest('[data-ww]');if(!b)return;wwDim=b.dataset.ww;try{localStorage.setItem('desk-wwdim',wwDim)}catch(err){}renderPerf()});
+
+/* ---------------- team heads-up ---------------- */
+const ampList=()=>{const v=S.settings.amplify_emails;return (Array.isArray(v)?v:String(v||'').split(/[\s,;]+/)).map(x=>String(x).trim()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))};
+const ampAsked=new Set();let ampT=null;
+function ampMessage(p){const first=((p.draft||'').trim().split('\n').find(l=>l.trim())||'').trim();const open=first.length>220?first.slice(0,217).replace(/\s+\S*$/,'')+'…':first;
+  return {subject:`New post from ${EXEC[p.exec]}: worth a look in the next hour`,
+    body:`Hi,\n\n${EXEC[p.exec]} just posted on LinkedIn${p.kind==='response'&&p.source_author?`, responding to ${p.source_author}`:''}:\n\n${open?`"${open}"\n\n`:''}${p.live_url}\n\nIf it's relevant to your work, a reaction or a comment in the next hour or so helps LinkedIn show it to more people. A sentence or two from your own experience counts for much more than "Great post!".\n\nThanks,\n${me.name||'The content team'}`}}
+function askAmplify(p,force){const list=ampList();
+  if(!list.length){if(force)toast('Add the team heads-up list first: Settings > Team heads-up.');return}
+  if(!p.live_url||!safeUrl(p.live_url)){if(force)toast('Paste the live link first.');return}
+  const m=ampMessage(p);
+  openModal('Send the team heads-up?',`${list.length} ${list.length===1?'person gets':'people get'} this email now, each on their own, from the same Gmail as the approval emails: ${list.join(', ')}. You can edit it first.`,m.body,
+    [{label:'Send heads-up',pri:true,fn:async(body,subject)=>{if(!body.trim())throw Error('The message is empty.');
+      for(const to of list)await api.queueEmail({post_id:p.id,kind:'amplify',to_email:to,to_name:null,subject:subject||m.subject,body});
+      const at=new Date().toISOString();await api.savePost({id:p.id,amplified_at:at,amplified_to:list.length});p.amplified_at=at;p.amplified_to=list.length;
+      if(cur===p){renderPostPerf();loadMail()}toast(`Heads-up sent to ${list.length} ${list.length===1?'person':'people'}`)}}],m.subject)}
+function maybeAskAmplify(p){if(cur!==p||!canWrite()||p.amplified_at||ampAsked.has(p.id)||p.status!=='live'||!actId(p.live_url)||!ampList().length)return;
+  if(!p.posted_date||(new Date(todayIso())-new Date(p.posted_date))/864e5>1)return;ampAsked.add(p.id);askAmplify(p)}
+function ampHtml(p){if(p.status!=='live'||!canWrite())return '';
+  if(p.amplified_at)return `<p class="small muted" style="margin:6px 0 0">Team heads-up sent ${esc(new Date(p.amplified_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}${p.amplified_to?` to ${esc(p.amplified_to)} ${p.amplified_to===1?'person':'people'}`:''}.</p>`;
+  if(!p.live_url||!ampList().length)return '';return `<p style="margin:8px 0 0"><button type="button" data-amp>Send team heads-up</button> <span class="muted small">Asks the team to react or comment in the first hour.</span></p>`}
+$('#drawer').addEventListener('click',e=>{if(e.target.closest('[data-amp]')&&cur)askAmplify(cur,true)});
+function renderAmp(){if(!$('#ampTo'))return;if(document.activeElement!==$('#ampTo'))$('#ampTo').value=ampList().join('\n')}
 
 /* ---------------- start ---------------- */
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const em=$('#email').value.trim();$('#loginMsg').textContent='Sending…';
