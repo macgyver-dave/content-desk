@@ -17,13 +17,18 @@ from Scheduled to Live, and if a live post still has no live link it queues one
 reminder email that morning and one more two days later (sent from the same
 Gmail as the approval emails), so the link gets added and tracking can start.
 
+Comments found by the checks are saved for the app's "waiting for a reply"
+lists. New ones are emailed to the exec (and/or Dave, per Settings) so they
+can reply on LinkedIn; a comment the exec has already replied to is marked
+as replied by itself.
+
 Environment variables (GitHub secrets, the same ones the finder uses):
   APIFY_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_KEY
 
 Local test without any accounts:
   python finder/metrics.py --sample finder/sample_metrics.json --dry-run
 """
-import argparse, json, os, re, sys, urllib.parse, urllib.request
+import argparse, hashlib, json, os, re, sys, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -83,7 +88,7 @@ def sb_upsert(url, key, table, rows, conflict):
 
 
 def get_settings(url, key):
-    rows = sb_get(url, key, "app_settings?select=key,value&key=in.(metrics_paused,metrics_limit_usd,feedback_email,link_reminder_email)") or []
+    rows = sb_get(url, key, "app_settings?select=key,value&key=in.(metrics_paused,metrics_limit_usd,feedback_email,link_reminder_email,comment_alerts)") or []
     return {r["key"]: r["value"] for r in rows}
 
 
@@ -152,7 +157,8 @@ def link_reminders(url, key, cfg, settings, today):
     body = (f"{'This post is' if n == 1 else 'These posts are'} live on LinkedIn (or going out later today) "
             f"and still {'needs its' if n == 1 else 'need their'} live link in the content desk:\n\n" + "\n\n".join(lines) +
             "\n\nOnce it's up, open the post on LinkedIn, copy its link (the ••• menu > Copy link to post), "
-            "and paste it into Live post link. Reactions and comments are checked from the next morning.")
+            "and paste it into Live post link. Reactions and comments are checked from the next morning, "
+            "and pasting the link also offers to send the team heads-up.")
     subject = f"Add the live link: {n} post{'s' if n != 1 else ''} went live" if n > 1 else f"Add the live link: {title_of(due[0])}"
     sb_insert(url, key, "email_outbox", [{"post_id": due[0]["id"], "post_ids": [p["id"] for p in due], "kind": "link_reminder",
                                           "to_email": to, "subject": subject, "body": body, "created_by": "engagement checker"}])
@@ -161,6 +167,96 @@ def link_reminders(url, key, cfg, settings, today):
         sb_patch(url, key, f"posts?id=eq.{p['id']}", {"link_reminders": (p.get("link_reminders") or 0) + 1, "link_reminded_at": now})
     print(f"Queued a live-link reminder to {to} for {n} post(s).")
     return n
+
+
+# ---------------------------------------------------------------- comments
+EXEC_NAMES = {"chris": "Chris Murphy", "nick": "Nick Misner"}
+
+
+def same_person(name, exec_key):
+    n = re.sub(r"\s+", " ", (name or "").lower()).strip()
+    full = EXEC_NAMES.get(exec_key, "").lower()
+    return bool(n) and (n == full or n.startswith(full))
+
+
+def comment_rows(post, tops):
+    rows = []
+    for c in tops:
+        if same_person(c.get("author"), post.get("exec")):
+            continue   # the exec's own comment or reply
+        key = hashlib.sha1(f"{(c.get('author') or '').strip().lower()}|{c['text'].strip()[:300]}".encode()).hexdigest()[:20]
+        rows.append({"post_id": post["id"], "comment_key": key, "author": c.get("author"), "author_url": c.get("author_url"),
+                     "text": c["text"], "commented_at": str(c.get("date") or "")[:40] or None, "likes": c.get("likes") or 0,
+                     "reply_count": c.get("reply_count") or 0,
+                     "exec_replied": any(same_person(a, post.get("exec")) for a in c.get("reply_authors") or [])})
+    return rows
+
+
+def save_comments(url, key, rows):
+    if not rows:
+        return
+    # exec_replied only ever goes from false to true, so leave it out of rows where it's false
+    yes = [r for r in rows if r["exec_replied"]]
+    no = [{k: v for k, v in r.items() if k != "exec_replied"} for r in rows if not r["exec_replied"]]
+    sb_upsert(url, key, "post_comments", yes, "post_id,comment_key")
+    sb_upsert(url, key, "post_comments", no, "post_id,comment_key")
+    sb_patch(url, key, "post_comments?exec_replied=eq.true&status=eq.new",
+             {"status": "replied", "handled_by": "seen on LinkedIn", "handled_at": datetime.now(timezone.utc).isoformat()})
+
+
+def comment_alerts(url, key, cfg, settings):
+    """Email new comments that still need a reply: to the exec, Dave, or both (Settings)."""
+    mode = settings.get("comment_alerts") or "both"
+    if mode == "off":
+        return 0
+    new = sb_get(url, key, "post_comments?select=id,author,text,likes,post_id,posts(exec,kind,week,topic,source_author,live_url)"
+                 "&status=eq.new&exec_replied=eq.false&emailed_at=is.null&order=first_seen_at") or []
+    if not new:
+        return 0
+    dave = settings.get("link_reminder_email") or settings.get("feedback_email")
+    if not dave:
+        admins = sb_get(url, key, "members?select=email&role=eq.admin&limit=1") or []
+        dave = admins[0]["email"] if admins else None
+    base = cfg["app_url"].rstrip("/") + "/"
+    sent = 0
+    for x in ("chris", "nick"):
+        mine = [c for c in new if (c.get("posts") or {}).get("exec") == x]
+        if not mine:
+            continue
+        to = []
+        if mode in ("exec", "both"):
+            to += [(m["email"], m.get("name")) for m in (sb_get(url, key, f"members?select=email,name&role=eq.approver&exec=eq.{x}") or [])]
+        if mode in ("me", "both") and dave and dave.lower() not in [t[0].lower() for t in to]:
+            to.append((dave, None))
+        if not to:
+            continue
+        by_post = {}
+        for c in mine:
+            by_post.setdefault(c["post_id"], []).append(c)
+        parts = []
+        for pid, cs in by_post.items():
+            p = cs[0]["posts"]
+            lines = [f"{title_of(p)}", f"Reply on LinkedIn: {p.get('live_url') or base + '#post-' + str(pid)}"]
+            for c in cs:
+                txt = re.sub(r"\s+", " ", c.get("text") or "").strip()
+                lines.append(f"  • {c.get('author') or 'Someone'}: \"{txt[:280]}{'…' if len(txt) > 280 else ''}\"")
+            parts.append("\n".join(lines))
+        n = len(mine)
+        first = NAMES[x]
+        body = (f"Hi {first},\n\n{n} new comment{'s' if n != 1 else ''} on your LinkedIn post{'s' if len(by_post) > 1 else ''}. "
+                "A short reply from you keeps the conversation going and usually helps the post reach more people.\n\n"
+                + "\n\n".join(parts) +
+                f"\n\nWhen you've replied, you can mark it done in the content desk (replies LinkedIn shows us get marked by themselves):\n{base}#perf")
+        subject = f"{n} new comment{'s' if n != 1 else ''} on your LinkedIn post{'s' if len(by_post) > 1 else ''}"
+        sb_insert(url, key, "email_outbox", [{"post_id": mine[0]["post_id"], "post_ids": list(by_post), "kind": "comment_alert",
+                                              "to_email": em, "to_name": nm, "subject": subject if em != dave else f"{first}: {subject}",
+                                              "body": body,
+                                              "created_by": "engagement checker"} for em, nm in to])
+        ids = ",".join(str(c["id"]) for c in mine)
+        sb_patch(url, key, f"post_comments?id=in.({ids})", {"emailed_at": datetime.now(timezone.utc).isoformat()})
+        print(f"Queued a comment alert for {first} ({n} comment(s)) to {', '.join(t[0] for t in to)}.")
+        sent += n
+    return sent
 
 
 # ---------------------------------------------------------------- what is due
@@ -260,7 +356,17 @@ def norm_comment(c):
     author = pick(a, "name", "fullName") or pick(c, "authorName", "author_name")
     if not author and isinstance(c.get("author"), str):
         author = c["author"]
+    replies = c.get("replies") if isinstance(c.get("replies"), list) else []
+    reply_authors = []
+    for r in replies:
+        if isinstance(r, dict):
+            ra = r.get("author") if isinstance(r.get("author"), dict) else {}
+            reply_authors.append(pick(ra, "name", "fullName") or pick(r, "authorName", "author_name") or (r.get("author") if isinstance(r.get("author"), str) else "") or "")
     return {"author": author,
+            "author_url": pick(a, "url", "profileUrl", "linkedinUrl") or pick(c, "authorUrl", "author_url", "profileUrl"),
+            "url": pick(c, "url", "commentUrl", "link"),
+            "reply_count": num(pick(c, "replyCount", "repliesCount", "numReplies", default=len(replies))),
+            "reply_authors": reply_authors,
             "text": text[:1500],
             "date": pick(c, "datePublished", "postedAt", "date", "createdAt"),
             "likes": num(pick(c, "likes", "numLikes", "reactions", "likesCount", default=0))}
@@ -381,8 +487,30 @@ def main():
         print(f"No result for {len(missing)} link(s); they'll be tried again tomorrow: {missing}")
         if not msg:
             state, msg = "partial", f"{len(missing)} link(s) couldn't be read. Check that the live link opens the post itself."
+    alerted = 0
     if not (args.dry_run or args.posts):
         sb_upsert(url, key, "post_metrics", rows, "post_id,source,checkpoint")
+        try:
+            crow = []
+            for c in run:
+                r = next((m for m in rows if m["post_id"] == c["post"]["id"]), None)
+                if r:
+                    crow += comment_rows(c["post"], r["top_comments"])
+            save_comments(url, key, crow)
+            alerted = comment_alerts(url, key, cfg, settings)
+        except urllib.error.HTTPError as e:
+            body = e.read()[:300]
+            print(f"Couldn't save comments or send comment alerts: HTTP {e.code} {body!r}")
+            if b"post_comments" in body:
+                print("Run update_12.sql in Supabase.")
+    elif args.dry_run or args.posts:
+        for c in run:
+            r = next((m for m in rows if m["post_id"] == c["post"]["id"]), None)
+            if r:
+                for cr in comment_rows(c["post"], r["top_comments"]):
+                    print(f"   comment by {cr['author']}: {cr['text'][:60]!r} exec replied: {cr['exec_replied']}")
+    if alerted and not msg:
+        msg = f"Checked {len(rows)} post(s); emailed {alerted} new comment(s)."
     save_status(url, key, {"state": state, "message": msg or f"Checked {len(rows)} post(s).", "due": len(checks), "checked": len(rows), **info},
                 args.dry_run or args.posts)
 
