@@ -355,15 +355,22 @@ def main():
             items = json.load(f)
     else:
         items = run_actor(cfg, [c["post"]["live_url"] for c in run], os.environ["APIFY_TOKEN"])
-    by_id = {}
-    for it in items:
-        r = norm_result(it)
+    # LinkedIn gives a post two ID numbers (activity and share), so a result may come back
+    # under a different link than the one in the app. Match by ID, then by the link we sent,
+    # then by order when every link got exactly one result.
+    results = [(it, norm_result(it)) for it in items]
+    by_id, by_input = {}, {}
+    for it, r in results:
         if r["url"]:
             by_id[post_id(r["url"])] = r
+        for k in ("input", "inputUrl", "postUrlInput", "query"):
+            if isinstance(it.get(k), str):
+                by_input[it[k].strip()] = r
+    in_order = len(results) == len(run)
     rows, missing = [], []
-    for c in run:
+    for i, c in enumerate(run):
         p = c["post"]
-        r = by_id.get(post_id(p["live_url"]))
+        r = by_id.get(post_id(p["live_url"])) or by_input.get(p["live_url"].strip()) or (results[i][1] if in_order else None)
         if not r:
             missing.append(p["live_url"])
             continue
