@@ -246,7 +246,7 @@ def comment_alerts(url, key, cfg, settings):
         body = (f"Hi {first},\n\n{n} new comment{'s' if n != 1 else ''} on your LinkedIn post{'s' if len(by_post) > 1 else ''}. "
                 "A short reply from you keeps the conversation going and usually helps the post reach more people.\n\n"
                 + "\n\n".join(parts) +
-                f"\n\nWhen you've replied, you can mark it done in the content desk (replies LinkedIn shows us get marked by themselves):\n{base}#perf")
+                f"\n\nWhen you've replied, you can mark it done in the content desk (replies LinkedIn shows us get marked by themselves):\n{base}#perf-comments")
         subject = f"{n} new comment{'s' if n != 1 else ''} on your LinkedIn post{'s' if len(by_post) > 1 else ''}"
         sb_insert(url, key, "email_outbox", [{"post_id": mine[0]["post_id"], "post_ids": list(by_post), "kind": "comment_alert",
                                               "to_email": em, "to_name": nm, "subject": subject if em != dave else f"{first}: {subject}",
