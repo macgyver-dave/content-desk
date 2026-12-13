@@ -198,9 +198,9 @@ def save_comments(url, key, rows):
     # exec_replied only ever goes from false to true, so leave it out of rows where it's false
     yes = [r for r in rows if r["exec_replied"]]
     no = [{k: v for k, v in r.items() if k != "exec_replied"} for r in rows if not r["exec_replied"]]
-    sb_upsert(url, key, "post_comments", yes, "post_id,comment_key")
-    sb_upsert(url, key, "post_comments", no, "post_id,comment_key")
-    sb_patch(url, key, "post_comments?exec_replied=eq.true&status=eq.new",
+    sb_upsert(url, key, "li_comments", yes, "post_id,comment_key")
+    sb_upsert(url, key, "li_comments", no, "post_id,comment_key")
+    sb_patch(url, key, "li_comments?exec_replied=eq.true&status=eq.new",
              {"status": "replied", "handled_by": "seen on LinkedIn", "handled_at": datetime.now(timezone.utc).isoformat()})
 
 
@@ -209,7 +209,7 @@ def comment_alerts(url, key, cfg, settings):
     mode = settings.get("comment_alerts") or "both"
     if mode == "off":
         return 0
-    new = sb_get(url, key, "post_comments?select=id,author,text,likes,post_id,posts(exec,kind,week,topic,source_author,live_url)"
+    new = sb_get(url, key, "li_comments?select=id,author,text,likes,post_id,posts(exec,kind,week,topic,source_author,live_url)"
                  "&status=eq.new&exec_replied=eq.false&emailed_at=is.null&order=first_seen_at") or []
     if not new:
         return 0
@@ -253,7 +253,7 @@ def comment_alerts(url, key, cfg, settings):
                                               "body": body,
                                               "created_by": "engagement checker"} for em, nm in to])
         ids = ",".join(str(c["id"]) for c in mine)
-        sb_patch(url, key, f"post_comments?id=in.({ids})", {"emailed_at": datetime.now(timezone.utc).isoformat()})
+        sb_patch(url, key, f"li_comments?id=in.({ids})", {"emailed_at": datetime.now(timezone.utc).isoformat()})
         print(f"Queued a comment alert for {first} ({n} comment(s)) to {', '.join(t[0] for t in to)}.")
         sent += n
     return sent
@@ -407,8 +407,8 @@ def sync_comments(url, key, cfg, settings, today):
     except urllib.error.HTTPError as e:
         body = e.read()[:300]
         print(f"Couldn't save comments or send comment alerts: HTTP {e.code} {body!r}")
-        if b"post_comments" in body:
-            print("Run update_12.sql in Supabase.")
+        if b"li_comments" in body:
+            print("Run update_13.sql in Supabase.")
         return 0
 
 
