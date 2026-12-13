@@ -12,6 +12,11 @@ remaining Monday and Wednesday runs this cycle, and only checks posts if the
 rest covers it. Near the limit it keeps only the final (7-day) check. It also
 stops at the spending limit and the pause switch in the app's Settings.
 
+It also handles scheduled posts. On a post's post date it switches the post
+from Scheduled to Live, and if a live post still has no live link it queues one
+reminder email that morning and one more two days later (sent from the same
+Gmail as the approval emails), so the link gets added and tracking can start.
+
 Environment variables (GitHub secrets, the same ones the finder uses):
   APIFY_TOKEN, SUPABASE_URL, SUPABASE_SERVICE_KEY
 
@@ -20,6 +25,7 @@ Local test without any accounts:
 """
 import argparse, json, os, re, sys, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -42,6 +48,8 @@ def load_config():
         "finder_days": [0, 2],          # Monday, Wednesday (Python: Monday = 0)
         "default_limit_usd": 4.5,
         "reduce_within_usd": 0.5,
+        "app_url": "https://macgyver-dave.github.io/content-desk/",
+        "link_reminder_days": [0, 2],
     }
     m.update(cfg.get("metrics") or {})
     return m
@@ -59,6 +67,14 @@ def sb_get(url, key, path):
     return http("GET", url.rstrip("/") + "/rest/v1/" + path, None, sb_headers(key))
 
 
+def sb_patch(url, key, path, body):
+    return http("PATCH", url.rstrip("/") + "/rest/v1/" + path, body, sb_headers(key, {"Prefer": "return=representation"})) or []
+
+
+def sb_insert(url, key, table, rows):
+    http("POST", f"{url.rstrip('/')}/rest/v1/{table}", rows, sb_headers(key, {"Prefer": "return=minimal"}))
+
+
 def sb_upsert(url, key, table, rows, conflict):
     if not rows:
         return
@@ -67,7 +83,7 @@ def sb_upsert(url, key, table, rows, conflict):
 
 
 def get_settings(url, key):
-    rows = sb_get(url, key, "app_settings?select=key,value&key=in.(metrics_paused,metrics_limit_usd)") or []
+    rows = sb_get(url, key, "app_settings?select=key,value&key=in.(metrics_paused,metrics_limit_usd,feedback_email,link_reminder_email)") or []
     return {r["key"]: r["value"] for r in rows}
 
 
@@ -78,6 +94,73 @@ def save_status(url, key, status, dry):
         return
     sb_upsert(url, key, "app_settings",
               [{"key": "metrics_status", "value": status, "updated_at": status["checked_at"], "updated_by": "engagement checker"}], "key")
+
+
+# ---------------------------------------------------------------- scheduled posts
+NAMES = {"chris": "Chris", "nick": "Nick"}
+
+
+def fmt_day(d):
+    d = to_date(d)
+    return d.strftime("%a %b %-d") if d else ""
+
+
+def go_live(url, key, today):
+    """Scheduled posts whose post date has come (in the last 2 weeks) are live now."""
+    # only recent posts, so older tracker history marked "Posted/Scheduled" is left as it is
+    since = (today - timedelta(days=14)).isoformat()
+    rows = sb_patch(url, key, f"posts?status=eq.scheduled&posted_date=lte.{today.isoformat()}&posted_date=gte.{since}", {"status": "live"})
+    for r in rows:
+        print(f"   Now live: {NAMES.get(r.get('exec'), r.get('exec'))} {r.get('posted_date')} {r.get('topic') or ''}")
+    return len(rows)
+
+
+def title_of(p):
+    if p.get("kind") == "response":
+        t = f"Response to {p['source_author']}" if p.get("source_author") else (p.get("topic") or "Response")
+    else:
+        t = p.get("topic") or "Untitled original post"
+    return (f"Week {p['week']}: " if p.get("week") else "") + t
+
+
+def link_reminders(url, key, cfg, settings, today):
+    """Email a reminder for live posts that still have no live link: on the post date, then once more later."""
+    first, again = cfg["link_reminder_days"][0], cfg["link_reminder_days"][-1]
+    since = (today - timedelta(days=7)).isoformat()
+    posts = sb_get(url, key, "posts?select=id,exec,kind,week,topic,source_author,posted_date,link_reminders"
+                   f"&status=eq.live&live_url=is.null&posted_date=gte.{since}&posted_date=lte.{today.isoformat()}&order=posted_date") or []
+    due = []
+    for p in posts:
+        age, n = (today - to_date(p["posted_date"])).days, p.get("link_reminders") or 0
+        if (n == 0 and age >= first) or (n == 1 and age >= again):
+            due.append(p)
+    if not due:
+        return 0
+    to = settings.get("link_reminder_email") or settings.get("feedback_email")
+    if not to:
+        admins = sb_get(url, key, "members?select=email&role=eq.admin&limit=1") or []
+        to = admins[0]["email"] if admins else None
+    if not to:
+        print("No one to send the live-link reminder to (no admin on the team list).")
+        return 0
+    base = cfg["app_url"].rstrip("/") + "/"
+    lines = []
+    for p in due:
+        when = "goes out today" if p["posted_date"] == today.isoformat() else f"went out {fmt_day(p['posted_date'])}"
+        lines.append(f"• {NAMES.get(p['exec'], p['exec'])}: {title_of(p)} ({when})\n   {base}#post-{p['id']}")
+    n = len(due)
+    body = (f"{'This post is' if n == 1 else 'These posts are'} live on LinkedIn (or going out later today) "
+            f"and still {'needs its' if n == 1 else 'need their'} live link in the content desk:\n\n" + "\n\n".join(lines) +
+            "\n\nOnce it's up, open the post on LinkedIn, copy its link (the ••• menu > Copy link to post), "
+            "and paste it into Live post link. Reactions and comments are checked from the next morning.")
+    subject = f"Add the live link: {n} post{'s' if n != 1 else ''} went live" if n > 1 else f"Add the live link: {title_of(due[0])}"
+    sb_insert(url, key, "email_outbox", [{"post_id": due[0]["id"], "post_ids": [p["id"] for p in due], "kind": "link_reminder",
+                                          "to_email": to, "subject": subject, "body": body, "created_by": "engagement checker"}])
+    now = datetime.now(timezone.utc).isoformat()
+    for p in due:
+        sb_patch(url, key, f"posts?id=eq.{p['id']}", {"link_reminders": (p.get("link_reminders") or 0) + 1, "link_reminded_at": now})
+    print(f"Queued a live-link reminder to {to} for {n} post(s).")
+    return n
 
 
 # ---------------------------------------------------------------- what is due
@@ -208,7 +291,7 @@ def main():
     args = ap.parse_args()
     cfg = load_config()
     now = datetime.now(timezone.utc)
-    today = datetime.now().date()
+    today = datetime.now(ZoneInfo("America/New_York")).date()
     url, key = os.environ.get("SUPABASE_URL", ""), os.environ.get("SUPABASE_SERVICE_KEY", "")
 
     # 1. posts and what's already been checked
@@ -225,6 +308,27 @@ def main():
             for r in sb_get(url, key, f"post_metrics?select=post_id,checkpoint&source=eq.public&post_id=in.({ids})") or []:
                 done.setdefault(str(r["post_id"]), set()).add(r["checkpoint"])
         settings = get_settings(url, key)
+        if not args.dry_run:
+            notes = []
+            try:
+                went = go_live(url, key, today)
+                if went:
+                    notes.append(f"{went} scheduled post(s) switched to Live")
+            except urllib.error.HTTPError as e:
+                print(f"Couldn't switch scheduled posts to Live: HTTP {e.code} {e.read()[:300]!r}")
+            try:
+                sent = link_reminders(url, key, cfg, settings, today)
+                if sent:
+                    notes.append(f"live-link reminder sent for {sent} post(s)")
+            except urllib.error.HTTPError as e:
+                msg = e.read()[:300]
+                print(f"Couldn't queue the live-link reminder: HTTP {e.code} {msg!r}")
+                if b"link_reminder" in msg:
+                    print("Run update_11.sql in Supabase.")
+            except Exception as e:  # never let a reminder problem stop the checks
+                print(f"Couldn't queue the live-link reminder: {e}")
+            if notes:
+                print("; ".join(notes))
 
     checks = due_checks(posts, done, cfg, today)
     print(f"{len(posts)} live posts with a link in the window; {len(checks)} check(s) due.")
