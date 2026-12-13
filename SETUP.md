@@ -6,7 +6,7 @@ This takes about 45 minutes and costs nothing. You'll create three free accounts
 |---|---|---|
 | **Supabase** | Stores posts, drafts, approvals and finds; handles email sign-in | Pauses after 7 days with no activity (the Mon/Wed finder keeps it awake) |
 | **Apify** | Searches LinkedIn posts (no LinkedIn login used) | $5 of searches a month. The default settings use about $4 |
-| **GitHub** | Hosts the app and runs the finder on Mondays and Wednesdays | Plenty |
+| **GitHub** | Hosts the app, runs the finder on Mondays and Wednesdays and checks post engagement daily | Plenty |
 
 Want to try it first? Open `demo.html`, a self-contained copy that needs no setup. Until `config.js` is filled in, the real app also runs in this **demo mode**, with your recent tracker rows and sample finds. The "Preview as" menu at the top lets you see it the way Chris, Nick or a MacGyver viewer would.
 
@@ -79,6 +79,15 @@ Edit `finder/config.json` in GitHub (pencil icon):
 - `exclude`: competitors, promo words and job-ad phrases
 
 **Budget:** 2 execs × 6 keywords × 25 posts × about 9 runs a month comes to roughly 2,700 posts, or about $4 at $1.50 per 1,000. `max_spend_per_run_usd` caps each run at $0.50. If you add keywords, lower `posts_per_keyword` to stay under $5.
+
+### Tracking how posts perform
+
+The **Performance** page shows reactions, comments, reposts, impressions and engagement rate for live posts, compared by exec, by original or response, and by topic.
+
+- **Reactions, comments and reposts (automatic, free):** once a post is live, paste its link into **Live post link** (on LinkedIn: the ••• menu on the post > Copy link to post). The "Check post engagement" job (every morning, about 10 am Eastern) looks the post up about 1, 3 and 7 days after its post date and saves the numbers plus the top comments. It uses the same Apify token as the finder, through the `gio21/linkedin-post-scraper` actor (about $0.005 a post, so roughly $0.25 a month). Open that actor's page on Apify and click **Try for free** once, so scheduled runs don't fail.
+- **The finder comes first:** before each run, the job checks this month's Apify usage and sets aside what the finder needs for its remaining Monday and Wednesday runs. If the rest doesn't cover the checks, they pause until the credit resets; when it's close, only the 7-day check runs. **Settings > Engagement tracking** has a pause switch and a spending limit (default $4.50), and shows the latest status.
+- **Impressions (monthly, by hand):** signed in as Chris or Nick, open their profile's Analytics > Show all analytics > Post impressions, choose a date range that covers the month, and click **Export**. In the app, go to **Performance > Import LinkedIn export**, choose whose export it is, and pick the file. Posts are matched by their live link, or by post date when there's no link (the link is then saved too). Check the matches and click Save. A single post's export (View analytics > Export on the post) works the same way.
+- The job's settings are in the `metrics` section of `finder/config.json`.
 
 ### If the finder stops working
 

@@ -338,6 +338,55 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 </section>
 
 <style>
+.pstat{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--soft);margin:-6px 0 18px}
+.pstat .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-inline-end:6px}
+.pstat.warn .dot{background:var(--st-in_review)}.pstat.stop .dot{background:var(--st-changes_requested)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px;margin-bottom:28px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:8px;margin-top:12px}
+.tile b{font-size:22px}
+.tile{background:var(--bg);border:1px solid color-mix(in srgb,var(--x) 18%,var(--line));border-radius:10px;padding:10px 12px}
+.tile span{display:block;font-size:12px;color:var(--soft)}
+.tile b{display:block;font-size:24px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.tile small{display:block;font-size:12px;color:var(--soft)}
+.psec{margin-top:28px}
+.psec h3{font-size:22px;margin-bottom:4px}
+.bars td{vertical-align:middle}
+.bars .tbar{height:10px;border-radius:0 4px 4px 0}
+.bars .bv{display:flex;align-items:center;gap:8px}
+.bars .bv span{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ptab th[data-ps]{cursor:pointer;white-space:nowrap}
+.ptab th[data-ps]:hover{color:var(--ink)}
+.ptab th.on{color:var(--ink)}
+.ptab td.n,.ptab th.n{text-align:end;font-variant-numeric:tabular-nums}
+.imp{border:2px solid var(--ink);border-radius:14px;padding:16px;margin:0 0 24px;display:grid;gap:12px}
+.imp h3{font-size:20px}
+.imp ol{margin:0;padding-inline-start:20px;font-size:14px}
+.imp .row2{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.imp label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--ink);font-size:15px;margin:0}
+.imp label.btn:focus-within{outline:2px solid var(--acc)}
+.imp input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.imp td,.imp th{font-size:13px}
+.imp tbody tr{cursor:default}
+.mok{color:var(--ok);font-weight:600}.mno{color:var(--st-changes_requested);font-weight:600}
+.pperf{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0 4px;background:var(--panel)}
+.pperf h4{margin:0 0 6px;font-size:15px}
+.pperf .nums b{font-size:18px}
+.pperf .cps{font-size:13px;color:var(--soft);margin-top:6px}
+.pperf details{margin-top:8px}
+.pperf summary{cursor:pointer;font-size:13px;font-weight:600}
+.pcm{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.pcm .by{font-size:12px;color:var(--soft)}
+.pcm .by b{color:var(--ink)}
+@media(max-width:600px){#v-perf .stack td,#v-perf .stack td.n{padding:3px 0;padding-inline-start:8em;border:0;text-align:start}#v-perf .stack tr{border-bottom:1px solid var(--line)}#v-perf .bars .tbar{max-width:40vw}}
+</style>
+<section class="view" id="v-perf">
+  <div class="head"><div><h2>Performance</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="pfRange" role="group" aria-label="Posted in"><button type="button" data-r="30">Last 30 days</button><button type="button" data-r="90">Last 90 days</button><button type="button" data-r="all">All</button></div><button id="impBtn">Import LinkedIn export</button></div></div>
+  <div id="pfStatus"></div>
+  <div id="impBox" class="imp" hidden></div>
+  <div id="pfBody"></div>
+</section>
+
+<style>
 .set{max-width:900px}
 .set section{border-top:1px solid var(--line);padding:22px 0}
 .set h3{font-size:22px;margin-bottom:4px}
@@ -408,6 +457,13 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
     <div class="opt" style="display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:14px 0 4px"><label for="fbTo" style="margin:0;font-weight:600;color:var(--ink);font-size:15px">Change requests go to</label><input id="fbTo" type="email" placeholder="you@macgyvermarketing.com"><button type="button" id="fbSave">Save</button></div>
     <p class="muted small" style="margin:0 0 8px">When Chris or Nick click Request changes, this address gets an email with their note and every comment on the draft.</p>
     <div id="tplList"></div>
+  </section>
+  <section id="trackSec">
+    <h3>Engagement tracking</h3>
+    <p class="muted small" style="margin:0">Once a post is live and has its live link, reactions, comments and reposts are checked about 1, 3 and 7 days after it went up, through the same Apify account as the finder. The finder comes first: checks pause on their own when the month's credit is needed for the finder's remaining runs.</p>
+    <div class="opt"><span>Checks</span><div class="seg" id="trkOn"><button type="button" data-v="on">On</button><button type="button" data-v="paused">Paused</button></div></div>
+    <div class="opt"><span>Stop checks at</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>$</span><input id="trkLimit" type="number" min="0" max="5" step="0.25" style="max-width:110px" aria-label="Spending limit in dollars"><span class="muted small">of the $5 monthly Apify credit</span><button type="button" id="trkSave">Save</button></div></div>
+    <p class="small" id="trkStatus" style="margin:14px 0 0"></p>
   </section>
   <section>
     <h3>Account</h3>
@@ -582,8 +638,9 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
   <div class="imgbox" id="pImg"></div>
   <div class="grid">
     <div><label for="pPosted">Post date <span class="muted" style="font-weight:400">(scheduled or posted)</span></label><input id="pPosted" type="date"></div>
-    <div style="grid-column:span 2"><label for="pLive">Live post link</label><input id="pLive" type="url"></div>
+    <div style="grid-column:span 2"><label for="pLive">Live post link</label><input id="pLive" type="url" placeholder="https://www.linkedin.com/posts/…"></div>
   </div>
+  <div id="pPerf"></div>
   <div class="small muted" id="pLegacy"></div>
   <div class="actions" id="pActions"></div>
   <div class="notes"><h3 style="font-size:20px">Notes and review history</h3><div id="pNotes"></div>
@@ -621,7 +678,7 @@ const appLink=id=>location.href.split('#')[0]+'#post-'+id;
 const CFG={...(window.TRACKER_CONFIG||{})};CFG.supabaseUrl=String(CFG.supabaseUrl||'').trim().replace(/\/+$/,'').replace(/\/rest\/v1$/,'');CFG.supabaseAnonKey=String(CFG.supabaseAnonKey||'').trim();
 const DEMO=!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
 let sb=null, me={email:'',name:'',role:null,exec:null};
-const S={posts:[],finds:[],members:[],notes:{},settings:{},outbox:[],news:[],comments:[]};
+const S={posts:[],finds:[],members:[],notes:{},settings:{},outbox:[],news:[],comments:[],metrics:[],metricsOff:false};
 
 const api=DEMO?{
   async init(){
@@ -630,7 +687,7 @@ const api=DEMO?{
     let n=0;S.posts=d.posts.map(p=>({id:'p'+(++n),draft:'',...p}));S.finds=d.finds||[];
     S.members=[{email:'you@macgyvermarketing.com',name:'You',role:'admin',exec:null},{email:'chris@cybrary.it',name:'Chris Murphy',role:'approver',exec:'chris'},{email:'nick@cybrary.it',name:'Nick Misner',role:'approver',exec:'nick'},{email:'colleague@macgyvermarketing.com',name:'MacGyver colleague',role:'viewer',exec:null}];
     S.notes={};for(const p of S.posts)if(p._notes){S.notes[p.id]=p._notes;delete p._notes}
-    S.settings={};S.outbox=[];S.news=d.news||[];S.comments=(d.comments||[]).map((c,i)=>({id:'dc'+i,...c,post_id:S.posts[c._post]?.id}));
+    S.settings={};S.outbox=[];S.news=d.news||[];S.metrics=demoMetrics();S.comments=(d.comments||[]).map((c,i)=>({id:'dc'+i,...c,post_id:S.posts[c._post]?.id}));
     this.setRole('admin');return true;
   },
   setRole(r){const m={admin:S.members[0],chris:S.members[1],nick:S.members[2],viewer:S.members[3]}[r];me={...m}},
@@ -650,6 +707,7 @@ const api=DEMO?{
   async queueEmail(r){S.outbox.unshift({...r,id:S.outbox.length+1,created_at:new Date().toISOString(),sent_at:new Date().toISOString()})},
   async outbox(id){return S.outbox.filter(r=>r.post_id===id||(r.post_ids||[]).includes(id))},
   async saveSetting(k,v){S.settings[k]=v},
+  async saveMetrics(rows){S.metrics=[...S.metrics];for(const r of rows){const i=S.metrics.findIndex(m=>m.post_id===r.post_id&&m.source===r.source&&m.checkpoint===r.checkpoint);const row={id:Date.now()+Math.random(),captured_at:new Date().toISOString(),...r};i<0?S.metrics.push(row):S.metrics[i]={...S.metrics[i],...row}}},
   async uploadImage(id,file){const path=`${id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g,'_')}`;this.imgs[path]=URL.createObjectURL(file);return path},
   async imageUrl(path){return this.imgs[path]||''},
   async removeImage(path){delete this.imgs[path]},
@@ -674,7 +732,10 @@ const api=DEMO?{
     S.finds=f||[];
     const {data:st}=await sb.from('app_settings').select('*');S.settings=Object.fromEntries((st||[]).map(r=>[r.key,r.value]));
     const {data:nw}=await sb.from('news_items').select('*').order('published_at',{ascending:false}).limit(400);S.news=nw||[];
+    await this.loadMetrics();
   },
+  async loadMetrics(){const all=[];for(let from=0;;from+=1000){const {data,error}=await sb.from('post_metrics').select('*').order('captured_at').range(from,from+999);if(error){S.metricsOff=/post_metrics/.test(error.message);S.metrics=[];return}all.push(...data);if(data.length<1000)break}S.metricsOff=false;S.metrics=all},
+  async saveMetrics(rows){const {error}=await sb.from('post_metrics').upsert(rows.map(r=>({...r,created_by:me.email})),{onConflict:'post_id,source,checkpoint'});if(error)throw Error(/post_metrics/.test(error.message)?'Engagement tracking isn\'t set up yet: run update_10.sql in Supabase.':error.message);await this.loadMetrics()},
   async savePost(p){const row={...p};delete row.created_at;delete row.updated_at;delete row.updated_by;
     const q=row.id?sb.from('posts').update(row).eq('id',row.id):sb.from('posts').insert(row);
     const {data,error}=await q.select().single();if(error)throw error;
@@ -701,7 +762,7 @@ const api=DEMO?{
   async imageUrl(path){const c=this.urls[path];if(c&&c.exp>Date.now())return c.url;const {data,error}=await sb.storage.from('post-images').createSignedUrl(path,3600);if(error)return '';this.urls[path]={url:data.signedUrl,exp:Date.now()+3e6};return data.signedUrl},
   async removeImage(path){await sb.storage.from('post-images').remove([path])},
   live(){let t;const re=()=>{clearTimeout(t);t=setTimeout(async()=>{await this.load();renderAll();if(cur)refreshDrawer()},600)};
-    sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).on('postgres_changes',{event:'*',schema:'public',table:'post_comments'},()=>{if(cur)loadComments()}).on('postgres_changes',{event:'*',schema:'public',table:'email_outbox'},()=>{if(cur)loadMail()}).subscribe()}
+    sb.channel('desk').on('postgres_changes',{event:'*',schema:'public',table:'posts'},re).on('postgres_changes',{event:'*',schema:'public',table:'finds'},re).on('postgres_changes',{event:'INSERT',schema:'public',table:'post_notes'},()=>{if(cur)loadNotes()}).on('postgres_changes',{event:'*',schema:'public',table:'post_comments'},()=>{if(cur)loadComments()}).on('postgres_changes',{event:'*',schema:'public',table:'email_outbox'},()=>{if(cur)loadMail()}).on('postgres_changes',{event:'*',schema:'public',table:'post_metrics'},()=>{clearTimeout(this.mt);this.mt=setTimeout(async()=>{await this.loadMetrics();renderPerf();if(cur)renderPostPerf()},800)}).on('postgres_changes',{event:'*',schema:'public',table:'app_settings'},()=>{clearTimeout(this.st);this.st=setTimeout(async()=>{const {data:st}=await sb.from('app_settings').select('*');S.settings=Object.fromEntries((st||[]).map(r=>[r.key,r.value]));renderPerf();if(me.role==='admin')renderTrack()},800)}).subscribe()}
 };
 const canWrite=()=>me.role==='admin'||me.role==='writer';
 const canApprove=p=>me.role==='approver'&&me.exec===p.exec;
@@ -713,7 +774,7 @@ const approverOf=x=>S.members.find(m=>m.role==='approver'&&m.exec===x);
 
 /* ---------------- state + routing ---------------- */
 let execF='all', cur=null;
-const VIEWS=[['week','This week'],['new','New post'],['pipeline','Pipeline'],['history','All posts'],['settings','Settings']];
+const VIEWS=[['week','This week'],['new','New post'],['pipeline','Pipeline'],['history','All posts'],['perf','Performance'],['settings','Settings']];
 let sub='reposts';
 function setSub(x){sub=x;$$('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.sub===x));$('#sub-original').hidden=x!=='original';$('#sub-reposts').hidden=x!=='reposts';if(x==='original')composerDefaults()}
 const visible=()=>S.posts.filter(p=>execF==='all'||p.exec===execF);
@@ -730,6 +791,7 @@ function route(){
   closeDrawer(true);
   if(['new','original','reposts','finds'].includes(h)){if(h==='original'&&!canWrite())h='reposts';show('new');setSub(h==='original'?'original':h==='new'?sub:'reposts');return}
   if(h==='team')h='settings';
+  if(h==='performance')h='perf';
   if(h==='calendar'){h='history';hView='cal';renderHistory()}
   show(VIEWS.some(([k])=>k===h)?h:'week');
 }
@@ -1293,6 +1355,7 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
   a.push('<button data-act="copy">Copy post text</button>');
   if(w&&!p._pending)a.push('<button class="del" data-act="del">Delete</button>');
   $('#pActions').innerHTML=a.join('');
+  renderPostPerf();
   $('#noteForm').style.display=me.role&&!p._pending?'flex':'none';
   if(p._pending)$('#pReview').innerHTML='<div class="pending"><strong>Not saved yet.</strong> Read the original below. If you start writing your response, it\'s saved as a new post. Close this window to back out; nothing is created.</div>';
 }
@@ -1403,7 +1466,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
     sendModal(cur,`Send to ${FIRST[cur.exec]}`,'The post is now marked In review.',approvalMsg(cur),'request')}
   else if(d.act==='remind')await remind(cur);
   else if(d.act==='scheduled')edit('status','scheduled');
-  else if(d.act==='live'){if(!cur.posted_date){cur.posted_date=iso(new Date());dirty.posted_date=cur.posted_date;$('#pPosted').value=cur.posted_date}edit('status','live');toast('Marked live. Paste the live link if you have it.')}
+  else if(d.act==='live'){if(!cur.posted_date){cur.posted_date=iso(new Date());dirty.posted_date=cur.posted_date;$('#pPosted').value=cur.posted_date}edit('status','live');toast(cur.live_url?'Marked live. Its reactions and comments get checked tomorrow.':'Marked live. Paste the live link so its engagement gets tracked.')}
   else if(d.act==='copy'){try{await navigator.clipboard.writeText(cur.draft||'');toast('Post text copied')}catch(err){openModal('Post text','Select and copy.',cur.draft||'',[])}}
   else if(d.act==='del')openModal('Delete this post?','This removes it and its notes and comments for everyone. Within about 5 minutes, its row in the tracker sheet is deleted too, and if the app created its Google Doc, that Doc goes to the Drive trash (restorable for 30 days). Older Docs are never touched.',null,[{label:'Delete',pri:true,fn:async()=>{const id=cur.id;closeDrawer();await api.deletePost(id);renderAll();toast('Deleted')}}]);
   else if(d.close!==undefined)closeDrawer();
@@ -1413,8 +1476,153 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))closeModal();else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();renderSnippets();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#snipSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();renderPerf();$('#trackSec').hidden=me.role!=='admin';if(me.role==='admin')renderTrack();$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();renderSnippets();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#snipSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
+
+/* ---------------- performance (engagement tracking) ---------------- */
+const actId=u=>{const m=String(u||'').match(/(?:activity|ugcPost|share)[:-](\d{15,})/);return m?m[1]:null};
+const n0=v=>v==null||v===''?null:Number(v);
+const nf=v=>v==null||isNaN(v)?'—':Math.round(v).toLocaleString();
+const pct=v=>v==null||!isFinite(v)?'—':(v*100).toFixed(1)+'%';
+let mIdx={ref:null,by:{}};
+function metricsFor(id){if(mIdx.ref!==S.metrics){const by={};for(const m of S.metrics)(by[String(m.post_id)]=by[String(m.post_id)]||[]).push(m);for(const k in by)by[k].sort((a,b)=>String(a.captured_at).localeCompare(String(b.captured_at)));mIdx={ref:S.metrics,by}}return mIdx.by[String(id)]||[]}
+function perfOf(p){const ms=metricsFor(p.id);if(!ms.length)return null;
+  const last=(f)=>{for(let i=ms.length-1;i>=0;i--)if(f(ms[i]))return ms[i];return null};
+  const cnt=last(m=>m.reactions!=null),imp=last(m=>m.impressions!=null),reach=last(m=>m.members_reached!=null),eg=last(m=>m.engagements!=null);
+  const pub=ms.filter(m=>m.source==='public');const cps={};pub.forEach(m=>cps[m.checkpoint]=m);
+  const r=cnt?n0(cnt.reactions):null,c=cnt?n0(cnt.comments):null,rp=cnt?n0(cnt.reposts):null;
+  const newer=(a,b)=>a&&(!b||String(a.captured_at)>String(b.captured_at));const eng=newer(eg,cnt)?n0(eg.engagements):cnt?(r||0)+(c||0)+(rp||0):null;const im=imp?n0(imp.impressions):null;
+  const tops=(last(m=>Array.isArray(m.top_comments)&&m.top_comments.length)||{}).top_comments||[];
+  return {reactions:r,comments:c,reposts:rp,eng,impressions:im,reach:reach?n0(reach.members_reached):null,rate:im?eng/im:null,cps,tops,checked:ms[ms.length-1].captured_at,hasExport:ms.some(m=>m.source==='linkedin_export')}}
+const avg=a=>{const v=a.filter(x=>x!=null&&!isNaN(x));return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+const cntOf=a=>a.filter(x=>x!=null&&!isNaN(x)).length;
+
+let pfRange='90',pfSort={k:'date',d:-1};try{pfRange=localStorage.getItem('desk-pfrange')||'90'}catch(e){}
+$('#pfRange').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;pfRange=b.dataset.r;try{localStorage.setItem('desk-pfrange',pfRange)}catch(err){}renderPerf()});
+function inRange(p){if(!p.posted_date)return false;if(pfRange==='all')return true;const d=pd(p.posted_date),t=new Date();t.setHours(0,0,0,0);return (t-d)/864e5<=+pfRange&&d<=t}
+function trackStatus(){const st=S.settings.metrics_status||null;
+  if(S.metricsOff)return {cls:'stop',txt:'Engagement tracking isn\'t set up yet: run update_10.sql in Supabase.'};
+  if(S.settings.metrics_paused===true||S.settings.metrics_paused==='true')return {cls:'stop',txt:'Engagement checks are paused'+(me.role==='admin'?' (Settings > Engagement tracking).':' by the admin.')};
+  if(!st)return {cls:'warn',txt:DEMO?'Demo: sample numbers. The real checks run every morning.':'No engagement check has run yet. Checks run every morning at about 10 am once the "Check post engagement" job is in the repo.'};
+  const when=st.checked_at?new Date(st.checked_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  const money=st.apify_used_usd!=null?` Apify credit: $${Number(st.apify_used_usd).toFixed(2)} of $${Number(st.credit_usd||5).toFixed(0)} used this month.`:'';
+  return {cls:st.state==='paused_budget'?'stop':['reduced','partial','error'].includes(st.state)?'warn':'',txt:`Last check ${when}: ${st.message||''}${money}`}}
+function renderPerf(){if(!$('#pfBody'))return;
+  $$('#pfRange button').forEach(b=>b.classList.toggle('on',b.dataset.r===pfRange));$('#impBtn').hidden=!canWrite();
+  const ts=trackStatus();$('#pfStatus').innerHTML=`<p class="pstat ${ts.cls}"><span><i class="dot"></i>${esc(ts.txt)}</span></p>`;
+  const execs=execF==='all'?['chris','nick']:[execF];
+  const today=new Date();today.setHours(0,0,0,0);
+  const needLink=visible().filter(p=>!p.live_url&&p.posted_date&&(p.status==='live'||(p.status==='scheduled'&&pd(p.posted_date)<=today))&&(today-pd(p.posted_date))/864e5<=14).sort((a,b)=>b.posted_date.localeCompare(a.posted_date));
+  const rows=visible().filter(p=>p.status!=='stalled'&&inRange(p)).map(p=>({p,m:perfOf(p)})).filter(x=>x.m);
+  let h='';
+  if(needLink.length&&canWrite())h+=`<div class="queue overdue" style="margin:0 0 24px"><h3>Add the live link to track these</h3><p class="muted small" style="margin:-4px 0 10px">Open the post on LinkedIn, copy its link (the ••• menu > Copy link to post) and paste it into <b>Live post link</b>. The first check runs the morning after.</p>${needLink.map(p=>rowHtml(p)).join('')}</div>`;
+  if(!rows.length){$('#pfBody').innerHTML=h+`<div class="empty">${S.metricsOff?'Run update_10.sql in Supabase to turn on engagement tracking.':S.metrics.length?'No tracked posts in this date range.':'No numbers yet. Live posts with a live link get checked every morning, and you can import a LinkedIn analytics export for impressions.'}</div>`;return}
+  h+=`<div class="tiles">${execs.map(x=>{const rs=rows.filter(r=>r.p.exec===x),ms=rs.map(r=>r.m);if(!rs.length)return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small">No tracked posts in this range.</p></div>`;
+    const ni=cntOf(ms.map(m=>m.impressions));
+    const tile=(l,v,sub)=>`<div class="tile"><span>${esc(l)}</span><b>${v}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
+    return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small" style="margin:0">${rs.length} tracked post${rs.length===1?'':'s'}, averages per post</p><div class="tgrid">
+      ${tile('Reactions',nf(avg(ms.map(m=>m.reactions))))}${tile('Comments',nf(avg(ms.map(m=>m.comments))))}${tile('Reposts',nf(avg(ms.map(m=>m.reposts))))}
+      ${tile('Impressions',nf(avg(ms.map(m=>m.impressions))),ni?(ni<rs.length?`from ${ni} of ${rs.length} posts`:''):'import an export')}${tile('Engagement rate',pct(avg(ms.map(m=>m.rate))),ni?'':'needs impressions')}</div></div>`}).join('')}</div>`;
+  // original vs response
+  h+=`<div class="psec"><h3>Originals and responses</h3><p class="muted small" style="margin:0 0 10px">Average per post.</p><div class="scroll"><table class="tb2 stack"><thead><tr><th>Exec</th><th>Type</th><th class="n">Posts</th><th class="n">Reactions</th><th class="n">Comments</th><th class="n">Reposts</th><th class="n">Impressions</th><th class="n">Engagement rate</th></tr></thead><tbody>${execs.flatMap(x=>['original','response'].map(k=>{const ms=rows.filter(r=>r.p.exec===x&&r.p.kind===k).map(r=>r.m);if(!ms.length)return '';
+    return `<tr><td data-l="Exec">${xchip(x)}</td><td data-l="Type">${k==='original'?'Original':'Response'}</td><td class="n" data-l="Posts">${ms.length}</td><td class="n" data-l="Reactions">${nf(avg(ms.map(m=>m.reactions)))}</td><td class="n" data-l="Comments">${nf(avg(ms.map(m=>m.comments)))}</td><td class="n" data-l="Reposts">${nf(avg(ms.map(m=>m.reposts)))}</td><td class="n" data-l="Impressions">${nf(avg(ms.map(m=>m.impressions)))}</td><td class="n" data-l="Engagement rate">${pct(avg(ms.map(m=>m.rate)))}</td></tr>`})).join('')}</tbody></table></div></div>`;
+  // topics
+  h+=`<div class="psec"><h3>By topic</h3><p class="muted small" style="margin:0 0 10px">Average engagements (reactions + comments + reposts) per post. A post with several topics counts toward each one.</p>${execs.map(x=>{const rs=rows.filter(r=>r.p.exec===x);
+    const tp=Object.keys(TOPICS[x]||{}).map(t=>{const ms=rs.filter(r=>postTopics(r.p).includes(t)).map(r=>r.m);return {t,n:ms.length,v:avg(ms.map(m=>m.eng))}}).filter(r=>r.n).sort((a,b)=>b.v-a.v);
+    if(!tp.length)return '';const mx=Math.max(1,...tp.map(r=>r.v||0));
+    return `<div class="queue x-${x}" style="margin-top:12px"><h3 style="font-size:18px">${esc(EXEC[x])}</h3><div class="scroll"><table class="tb2 stack bars"><colgroup><col style="width:30%"><col style="width:55%"><col style="width:15%"></colgroup><thead><tr><th>Topic</th><th>Avg engagements</th><th class="n">Posts</th></tr></thead><tbody>${tp.map(r=>`<tr title="${esc(r.t)}: ${esc(nf(r.v))} average engagements over ${r.n} post${r.n===1?'':'s'}"><td data-l="Topic"><b>${esc(r.t)}</b></td><td data-l="Avg engagements"><div class="bv"><div class="tbar" style="width:${Math.max(2,Math.round((r.v||0)/mx*220))}px"></div><span>${esc(nf(r.v))}</span></div></td><td class="n" data-l="Posts">${r.n}</td></tr>`).join('')}</tbody></table></div></div>`}).join('')||'<p class="muted small">Tag posts with topics to see this.</p>'}</div>`;
+  // table
+  const key={date:r=>r.p.posted_date||'',reactions:r=>r.m.reactions??-1,comments:r=>r.m.comments??-1,reposts:r=>r.m.reposts??-1,impressions:r=>r.m.impressions??-1,rate:r=>r.m.rate??-1}[pfSort.k];
+  rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*pfSort.d});
+  const th=(k,l,n)=>`<th data-ps="${k}" class="${n?'n ':''}${pfSort.k===k?'on':''}" aria-sort="${pfSort.k===k?(pfSort.d<0?'descending':'ascending'):'none'}">${esc(l)}${pfSort.k===k?(pfSort.d<0?' ↓':' ↑'):''}</th>`;
+  h+=`<div class="psec"><h3>Posts</h3><p class="muted small" style="margin:0 0 10px">Latest numbers for each post. Click a column to sort, or a post to open it.</p><div class="scroll"><table class="stack ptab"><thead><tr>${th('date','Posted')}<th>Exec</th><th>Post</th>${th('reactions','Reactions',1)}${th('comments','Comments',1)}${th('reposts','Reposts',1)}${th('impressions','Impressions',1)}${th('rate','Eng. rate',1)}</tr></thead><tbody>${rows.map(({p,m})=>`<tr data-open="${esc(p.id)}"><td data-l="Posted">${esc(fmt(p.posted_date))}</td><td data-l="Exec">${xchip(p.exec)}</td><td data-l="Post">${esc(postTitle(p))}<div class="muted small">${p.kind==='response'?'Response':'Original'}</div></td><td class="n" data-l="Reactions">${nf(m.reactions)}</td><td class="n" data-l="Comments">${nf(m.comments)}</td><td class="n" data-l="Reposts">${nf(m.reposts)}</td><td class="n" data-l="Impressions">${nf(m.impressions)}</td><td class="n" data-l="Eng. rate">${pct(m.rate)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  $('#pfBody').innerHTML=h}
+$('#pfBody').addEventListener('click',e=>{const t=e.target.closest('[data-ps]');if(!t)return;const k=t.dataset.ps;pfSort=pfSort.k===k?{k,d:-pfSort.d}:{k,d:-1};renderPerf()});
+
+/* numbers inside a post */
+function renderPostPerf(){const box=$('#pPerf');if(!box)return;if(!cur||cur._pending){box.innerHTML='';return}const p=cur,m=perfOf(p);
+  if(!m){box.innerHTML=p.status==='live'?`<p class="small muted" style="margin:4px 0 0">${p.live_url?'Reactions, comments and reposts are checked about 1, 3 and 7 days after the post date.':'Paste the live link above to track this post\'s reactions and comments.'}</p>`:'';return}
+  const cp=['1d','3d','7d'].filter(k=>m.cps[k]).map(k=>`Day ${k.slice(0,-1)}: ${nf(m.cps[k].reactions)} reactions, ${nf(m.cps[k].comments)} comments`);
+  const t=d=>d?esc(new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric'})):'';
+  box.innerHTML=`<div class="pperf"><h4>Performance</h4><div class="nums"><span><b>${nf(m.reactions)}</b> reactions</span><span><b>${nf(m.comments)}</b> comments</span><span><b>${nf(m.reposts)}</b> reposts</span><span><b>${nf(m.impressions)}</b> impressions</span>${m.rate!=null?`<span><b>${pct(m.rate)}</b> engagement rate</span>`:''}</div>
+    <div class="cps">${cp.length?esc(cp.join(' · '))+' · ':''}Updated ${t(m.checked)}${m.impressions==null?' · Impressions come from a LinkedIn export (Performance > Import LinkedIn export)':''}</div>
+    ${m.tops.length?`<details><summary>Top comments (${m.tops.length})</summary>${m.tops.map(c=>`<div class="pcm"><div class="by"><b>${esc(c.author||'Someone')}</b>${c.likes?` · ${esc(c.likes)} likes`:''}${c.date?' · '+esc(String(c.date).slice(0,10)):''}</div><div style="white-space:pre-line">${esc(c.text)}</div></div>`).join('')}</details>`:''}</div>`}
+
+/* settings */
+function renderTrack(){if(!$('#trkOn'))return;const paused=S.settings.metrics_paused===true||S.settings.metrics_paused==='true';
+  $$('#trkOn button').forEach(b=>b.classList.toggle('on',b.dataset.v===(paused?'paused':'on')));
+  if(document.activeElement!==$('#trkLimit'))$('#trkLimit').value=S.settings.metrics_limit_usd??4.5;
+  const ts=trackStatus();$('#trkStatus').textContent=ts.txt;$('#trkStatus').style.color=ts.cls==='stop'?'var(--st-changes_requested)':ts.cls==='warn'?'var(--warn)':''}
+$('#trkOn').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{await api.saveSetting('metrics_paused',b.dataset.v==='paused');renderTrack();renderPerf();toast(b.dataset.v==='paused'?'Engagement checks paused':'Engagement checks turned back on')}catch(err){toast(err.message)}});
+$('#trkSave').onclick=async()=>{const v=+$('#trkLimit').value;if(!(v>=0&&v<=5))return toast('Enter an amount from $0 to $5.');try{await api.saveSetting('metrics_limit_usd',v);renderTrack();toast(`Checks stop once $${v.toFixed(2)} of the credit is used`)}catch(e){toast(e.message)}};
+
+/* demo numbers */
+function demoMetrics(){const out=[];let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;const t=new Date();
+  for(const p of S.posts){if(p.status!=='live'||!p.posted_date)continue;const age=(t-pd(p.posted_date))/864e5;if(age>150||age<1)continue;
+    const base=(p.exec==='chris'?60:110)*(0.5+rnd()*1.5)*(p.kind==='response'?0.7:1);
+    for(const [k,f] of [['1d',.55],['3d',.85],['7d',1]])if(age>=+k[0])out.push({id:'dm'+out.length,post_id:p.id,source:'public',checkpoint:k,captured_at:new Date(pd(p.posted_date).getTime()+ +k[0]*864e5+15*36e5).toISOString(),reactions:Math.round(base*f),comments:Math.round(base*f*.12),reposts:Math.round(base*f*.04),top_comments:k==='7d'?[{author:'Sample commenter',text:'Sample comment: this matches what we see on our team.',likes:3}]:[]});
+    if(age>7&&rnd()>.3)out.push({id:'dm'+out.length,post_id:p.id,source:'linkedin_export',checkpoint:'export:demo',captured_at:new Date(pd(p.posted_date).getTime()+20*864e5).toISOString(),impressions:Math.round(base*(25+rnd()*30)),members_reached:Math.round(base*18)})}
+  return out}
+
+/* ---------------- import a LinkedIn analytics export ---------------- */
+let imp=null;
+const loadXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(Error('Couldn\'t load the spreadsheet reader. Check your connection and try again.'));document.head.appendChild(s)});
+const isLiUrl=v=>typeof v==='string'&&/linkedin\.com\//i.test(v);
+function toIso(v){if(v==null||v==='')return null;if(v instanceof Date&&!isNaN(v))return iso(v);
+  if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return iso(new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))}
+  const s=String(v).trim();let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);if(m)return `${m[3].length===2?'20'+m[3]:m[3]}-${pad(m[1])}-${pad(m[2])}`;
+  const d=new Date(s);return isNaN(d)?null:iso(d)}
+function toNum(v){if(v==null||v==='')return null;if(typeof v==='number')return Math.round(v);const s=String(v).replace(/[,\s]/g,'');if(/%$/.test(s))return null;const n=parseFloat(s);return isNaN(n)?null:Math.round(n)}
+const FIELD=[['impressions',/^impressions?$/],['members_reached',/members reached|^reach/],['engagements',/^engagements?$/],['reactions',/^reactions?$/],['comments',/^comments?$/],['reposts',/^(reposts?|shares?)$/],['saves',/^saves?$/],['sends',/^sends/],['date',/(publish|post(ed)?)\s*date|^date$/],['url',/post url|^url$|^link$/]];
+const fieldOf=label=>{const l=String(label||'').trim().toLowerCase().replace(/[:*]+$/,'');for(const [f,re] of FIELD)if(re.test(l))return f;return null};
+function parseWorkbook(wb){const sheets=wb.SheetNames.map(n=>({name:n,rows:XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:true})}));
+  const byKey={};const add=r=>{if(!r.url&&!r.date)return;const k=actId(r.url)||r.url||('d:'+r.date);const o=byKey[k]=byKey[k]||{};for(const [f,v] of Object.entries(r))if(v!=null&&o[f]==null)o[f]=v};
+  // all-posts export: tables with a "Post URL" header
+  for(const sh of sheets)sh.rows.forEach((row,ri)=>row.forEach((cell,ci)=>{if(!/^post url$/i.test(String(cell||'').trim()))return;
+    const cols=[];for(let c=ci;c<row.length;c++){if(c>ci&&/^post url$/i.test(String(row[c]||'').trim()))break;const f=fieldOf(row[c]);if(row[c]==null||row[c]==='')break;cols.push([c,f])}
+    for(let r=ri+1;r<sh.rows.length;r++){const rr=sh.rows[r];if(!rr||!isLiUrl(rr[ci]))break;const o={};for(const [c,f] of cols){if(!f)continue;o[f]=f==='url'?String(rr[c]).trim():f==='date'?toIso(rr[c]):toNum(rr[c])}add(o)}}));
+  if(Object.keys(byKey).length)return {kind:'all',rows:Object.values(byKey)};
+  // single-post export: label / value pairs
+  const o={};for(const sh of sheets)for(const row of sh.rows){if(!row)continue;for(let c=0;c<row.length-1;c++){const f=fieldOf(row[c]);if(!f||o[f]!=null)continue;const v=row[c+1];if(v==null||v==='')continue;o[f]=f==='url'?(isLiUrl(v)?String(v).trim():null):f==='date'?toIso(v):toNum(v);break}
+    if(!o.url){const u=row.find(isLiUrl);if(u)o.url=String(u).trim()}}
+  if(o.impressions!=null||o.reactions!=null)return {kind:'single',rows:[o]};
+  return {kind:'none',rows:[]}}
+function matchRow(r,x,taken){const ps=S.posts.filter(p=>p.exec===x&&p.status!=='stalled');const id=actId(r.url);
+  if(id){const p=ps.find(q=>actId(q.live_url)===id);if(p)return {p,how:'link'}}
+  if(r.date){const c=ps.filter(q=>q.posted_date===r.date&&!taken.has(q.id)&&(!q.live_url||!id||!actId(q.live_url)));if(c.length===1)return {p:c[0],how:'date'}}
+  return {p:null,how:'none'}}
+function impChoices(x){const t=new Date();return S.posts.filter(p=>p.exec===x&&p.posted_date&&p.status!=='stalled'&&(t-pd(p.posted_date))/864e5<=400).sort((a,b)=>b.posted_date.localeCompare(a.posted_date)).slice(0,80)}
+function renderImp(){const box=$('#impBox');if(!imp){box.hidden=true;return}box.hidden=false;const x=imp.exec;
+  let h=`<div style="display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap"><h3>Import LinkedIn analytics</h3><button type="button" class="ghost" data-imp="close">Cancel</button></div>
+  <ol><li>Signed in to LinkedIn as ${esc(FIRST[x])}, export the numbers. <b>All posts:</b> on the profile, Analytics > Show all analytics > Post impressions, pick a date range that covers the posts, then Export. <b>One post:</b> open the post, click View analytics, then Export.</li><li>Pick the file below. You can pick several single-post files at once.</li><li>Check the matches and click Save.</li></ol>
+  <div class="row2"><span class="small">Whose export?</span><div class="seg" id="impExec"><button type="button" data-ix="chris" class="${x==='chris'?'on':''}">Chris</button><button type="button" data-ix="nick" class="${x==='nick'?'on':''}">Nick</button></div><label class="btn">Choose file<input type="file" id="impFile" accept=".xlsx,.xls,.csv" multiple></label><span class="muted small">${esc(imp.files||'')}</span></div>`;
+  if(imp.err)h+=`<p class="mno small" style="margin:0">${esc(imp.err)}</p>`;
+  if(imp.rows&&imp.rows.length){const ch=impChoices(x);const ok=imp.rows.filter(r=>r.pid).length;const cols=[['impressions','Impressions'],['members_reached','Reached'],['engagements','Engagements'],['reactions','Reactions'],['comments','Comments'],['reposts','Reposts']].filter(([f])=>imp.rows.some(r=>r[f]!=null));
+    h+=`<p class="small" style="margin:0">${imp.rows.length} post${imp.rows.length===1?'':'s'} in the file${imp.rows.length>1?'s':''}; ${ok} matched to posts in the app. Change a match with its menu, or leave it on "Skip".</p>
+    <div class="scroll"><table class="tb2 stack"><colgroup><col style="width:22%"><col style="width:40%">${cols.map(()=>`<col>`).join('')}</colgroup><thead><tr><th>On LinkedIn</th><th>Post in the app</th>${cols.map(([f,l])=>`<th class="n">${l}</th>`).join('')}</tr></thead><tbody>${imp.rows.map((r,i)=>`<tr><td data-l="On LinkedIn">${esc(r.date?fmt(r.date):'No date')}${safeUrl(r.url)?` · <a href="${esc(r.url)}" target="_blank" rel="noopener">open</a>`:''}<div class="small ${r.pid?'mok':'mno'}">${r.how==='link'?'Matched by link':r.how==='date'?'Matched by date'+(r.saveLink?'; its live link will be saved too':''):r.pid?'Picked by you':'Not matched'}</div></td>
+      <td data-l="Post in the app"><select data-ir="${i}" aria-label="Post in the app for row ${i+1}"><option value="">Skip</option>${ch.map(p=>`<option value="${esc(p.id)}" ${String(p.id)===String(r.pid)?'selected':''}>${esc(fmt(p.posted_date))}: ${esc(postTitle(p))}</option>`).join('')}</select></td>
+      ${cols.map(([f,l])=>`<td class="n" data-l="${l}">${nf(r[f])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <div class="row2"><button type="button" class="pri" data-imp="save" ${ok?'':'disabled'}>Save numbers for ${ok} post${ok===1?'':'s'}</button><span class="muted small">Saving again later just updates the numbers.</span></div>`}
+  box.innerHTML=h}
+$('#impBtn').onclick=()=>{imp=imp||{exec:execF==='nick'?'nick':'chris'};renderImp();$('#impBox').scrollIntoView({block:'nearest'})};
+$('#impBox').addEventListener('click',async e=>{const b=e.target.closest('[data-ix],[data-imp]');if(!b)return;
+  if(b.dataset.ix){if(imp.exec!==b.dataset.ix){imp={exec:b.dataset.ix}}renderImp();return}
+  if(b.dataset.imp==='close'){imp=null;renderImp();return}
+  if(b.dataset.imp==='save'){b.disabled=true;const day=iso(new Date());const rows=[],links=[];
+    for(const r of imp.rows){if(!r.pid)continue;const p=S.posts.find(q=>String(q.id)===String(r.pid));if(!p)continue;
+      const key={post_id:p.id,source:'linkedin_export',checkpoint:'export:'+day};const old=S.metrics.find(m=>String(m.post_id)===String(p.id)&&m.source===key.source&&m.checkpoint===key.checkpoint)||{};
+      const v=f=>r[f]!=null?r[f]:(old[f]??null);
+      rows.push({...key,impressions:v('impressions'),members_reached:v('members_reached'),engagements:v('engagements'),reactions:v('reactions'),comments:v('comments'),reposts:v('reposts'),extra:{saves:r.saves??null,sends:r.sends??null,linkedin_url:r.url||null,linkedin_date:r.date||null}});
+      if(r.url&&!p.live_url&&actId(r.url))links.push({id:p.id,live_url:r.url})}
+    try{await api.saveMetrics(rows);for(const l of links)await api.savePost(l);const n=rows.length;imp=null;renderImp();renderAll();toast(`Saved numbers for ${n} post${n===1?'':'s'}${links.length?` and ${links.length} live link${links.length===1?'':'s'}`:''}`)}catch(err){b.disabled=false;toast(err.message)}}});
+$('#impBox').addEventListener('change',async e=>{
+  if(e.target.matches('[data-ir]')){const r=imp.rows[+e.target.dataset.ir];r.pid=e.target.value||null;r.how=r.pid?'picked':'none';r.saveLink=false;renderImp();return}
+  if(e.target.id!=='impFile'||!e.target.files.length)return;const files=[...e.target.files];imp.files=files.map(f=>f.name).join(', ');imp.err='';imp.rows=null;renderImp();
+  try{await loadXlsx();let all=[];
+    for(const f of files){const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});const res=parseWorkbook(wb);if(res.kind==='none')throw Error(`Couldn't find post numbers in ${f.name}. Use the Export button on LinkedIn's post analytics page, then pick that file.`);all=all.concat(res.rows)}
+    const taken=new Set();imp.rows=all.map(r=>{const m=matchRow(r,imp.exec,taken);if(m.p)taken.add(m.p.id);return {...r,pid:m.p?m.p.id:null,how:m.how,saveLink:m.how==='date'&&!m.p.live_url&&!!actId(r.url)}}).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  }catch(err){imp.err=err.message}renderImp()});
 
 /* ---------------- start ---------------- */
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const em=$('#email').value.trim();$('#loginMsg').textContent='Sending…';
