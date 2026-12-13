@@ -190,6 +190,10 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
 .tabs a{padding:10px 16px;text-decoration:none;color:var(--soft);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
 .tabs a.on{color:var(--ink);border-color:var(--acc)}
+.pftabs button{background:none;border:0;border-radius:0;min-height:0;padding:10px 16px;color:var(--soft);font-weight:600;font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer}
+.pftabs button:hover{color:var(--ink)}.pftabs button.on{color:var(--ink);border-color:var(--acc)}
+.pftabs{overflow-x:auto;scrollbar-width:none}.pftabs button{flex:none}
+.pftabs button b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}
 .tabs a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}
 .composer{border:1px solid var(--line);border-radius:14px;padding:18px}
 .origgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:start}
@@ -389,6 +393,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   <div class="head"><div><h2>Performance</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="pfRange" role="group" aria-label="Posted in"><button type="button" data-r="30">Last 30 days</button><button type="button" data-r="90">Last 90 days</button><button type="button" data-r="all">All</button></div><button id="impBtn">Import LinkedIn export</button></div></div>
   <div id="pfStatus"></div>
   <div id="impBox" class="imp" hidden></div>
+  <div class="tabs pftabs" id="pfTabs" role="tablist" aria-label="Performance"></div>
   <div id="pfBody"></div>
 </section>
 
@@ -400,6 +405,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 .setnav{position:sticky;top:var(--hdr,120px);z-index:4;background:var(--bg);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0;margin:0 0 4px;border-bottom:1px solid var(--line)}
 .setnav::-webkit-scrollbar{display:none}
 .set h3:focus{outline:none}
+.setnav+section{border-top:0}
 .setnav button{flex:none;border:1px solid var(--line);border-radius:99px;background:var(--panel);color:var(--soft);padding:5px 11px;min-height:34px;font-size:13px;white-space:nowrap}
 @media(min-width:700px){.setnav{flex-wrap:wrap;overflow:visible}}
 .setnav button:hover{color:var(--ink)}
@@ -822,6 +828,7 @@ function route(){
   if(['new','original','reposts','finds'].includes(h)){if(h==='original'&&!canWrite())h='reposts';show('new');setSub(h==='original'?'original':h==='new'?sub:'reposts');return}
   if(h==='team')h='settings';
   if(h==='performance')h='perf';
+  {const m=h.match(/^perf-(overview|posts|comments|working)$/);if(m){pfTab=m[1];try{localStorage.setItem('desk-pftab',pfTab)}catch(e){}h='perf';renderPerf()}}
   if(h==='calendar'){h='history';hView='cal';renderHistory()}
   show(VIEWS.some(([k])=>k===h)?h:'week');
 }
@@ -1546,37 +1553,48 @@ function trackStatus(){const st=S.settings.metrics_status||null;
   const when=st.checked_at?new Date(st.checked_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
   const money=st.apify_used_usd!=null?` Apify credit: $${Number(st.apify_used_usd).toFixed(2)} of $${Number(st.credit_usd||5).toFixed(0)} used this month.`:'';
   return {cls:st.state==='paused_budget'?'stop':['reduced','partial','error'].includes(st.state)?'warn':'',txt:`Last check ${when}: ${st.message||''}${money}`}}
+let pfTab='overview';try{pfTab=localStorage.getItem('desk-pftab')||'overview'}catch(e){}
+const PFTABS=[['overview','Overview'],['posts','Posts'],['comments','Comments'],['working',"What's working"]];
+function setPfTab(t){if(!PFTABS.some(([k])=>k===t))t='overview';pfTab=t;try{localStorage.setItem('desk-pftab',t)}catch(e){}renderPerf()}
+$('#pfTabs').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(b)setPfTab(b.dataset.pt)});
+$('#pfTabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;const i=PFTABS.findIndex(([k])=>k===pfTab);const n=PFTABS[(i+(e.key==='ArrowRight'?1:PFTABS.length-1))%PFTABS.length][0];setPfTab(n);$(`#pfTabs [data-pt=${n}]`).focus()});
 function renderPerf(){if(!$('#pfBody'))return;
   $$('#pfRange button').forEach(b=>b.classList.toggle('on',b.dataset.r===pfRange));$('#impBtn').hidden=!canWrite();
   const ts=trackStatus();$('#pfStatus').innerHTML=`<p class="pstat ${ts.cls}"><span><i class="dot"></i>${esc(ts.txt)}</span></p>`;
   const execs=execF==='all'?['chris','nick']:[execF];
-  const today=new Date();today.setHours(0,0,0,0);
-  const needLink=visible().filter(needsLink).sort((a,b)=>b.posted_date.localeCompare(a.posted_date));
+  const needLink=canWrite()?visible().filter(needsLink).sort((a,b)=>b.posted_date.localeCompare(a.posted_date)):[];
+  const waiting=waitingComments(execs);
+  const counts={posts:needLink.length,comments:waiting.length};
+  $('#pfTabs').innerHTML=PFTABS.map(([k,l])=>`<button type="button" role="tab" data-pt="${k}" class="${pfTab===k?'on':''}" aria-selected="${pfTab===k}" tabindex="${pfTab===k?0:-1}">${esc(l)}${counts[k]?`<b title="${k==='posts'?'Live posts missing their link':'Comments waiting for a reply'}">${counts[k]}</b>`:''}</button>`).join('');
+  $('#pfRange').hidden=pfTab==='comments';
   const rows=visible().filter(p=>p.status!=='stalled'&&inRange(p)).map(p=>({p,m:perfOf(p)})).filter(x=>x.m);
+  const empty=`<div class="empty">${S.metricsOff?'Run update_10.sql in Supabase to turn on engagement tracking.':S.metrics.length?'No tracked posts in this date range.':'No numbers yet. Live posts with a live link get checked every morning, and you can import a LinkedIn analytics export for impressions.'}</div>`;
   let h='';
-  h+=waitingQueue(execs,'Comments waiting for a reply');
-  if(needLink.length&&canWrite())h+=`<div class="queue overdue" style="margin:0 0 24px"><h3>Add the live link to track these</h3><p class="muted small" style="margin:-4px 0 10px">Open the post on LinkedIn, copy its link (the ••• menu > Copy link to post) and paste it into <b>Live post link</b>. The first check runs the morning after.</p>${needLink.map(linkRow).join('')}</div>`;
-  if(!rows.length){$('#pfBody').innerHTML=h+`<div class="empty">${S.metricsOff?'Run update_10.sql in Supabase to turn on engagement tracking.':S.metrics.length?'No tracked posts in this date range.':'No numbers yet. Live posts with a live link get checked every morning, and you can import a LinkedIn analytics export for impressions.'}</div>`;return}
+  if(pfTab==='comments'){
+    h+=waiting.length?waitingQueue(execs,'Waiting for a reply',true):`<div class="empty" style="margin-bottom:24px">${S.licomOff?'Run update_12.sql in Supabase to collect comments.':'No comments waiting for a reply.'}</div>`;
+    const done=S.licom.filter(c=>c.status!=='new').map(c=>({c,p:postOf(c.post_id)})).filter(({p})=>p&&execs.includes(p.exec)).sort((a,b)=>String(b.c.handled_at||b.c.first_seen_at).localeCompare(String(a.c.handled_at||a.c.first_seen_at))).slice(0,40);
+    if(done.length){const rep=done.filter(x=>x.c.status==='replied').length;
+      h+=`<div class="queue"><h3>Handled</h3><p class="muted small" style="margin:-4px 0 6px">The latest ${done.length}: ${rep} replied, ${done.length-rep} marked as not needing a reply.</p>${done.map(({c,p})=>cmHtml(c,p,true)).join('')}</div>`}
+    $('#pfBody').innerHTML=h;return}
+  if(pfTab==='posts'){
+    if(needLink.length)h+=`<div class="queue overdue" style="margin:0 0 24px"><h3>Add the live link to track these</h3><p class="muted small" style="margin:-4px 0 10px">Open the post on LinkedIn, copy its link (the ••• menu > Copy link to post) and paste it into <b>Live post link</b>. The first check runs the morning after.</p>${needLink.map(linkRow).join('')}</div>`;
+    if(!rows.length){$('#pfBody').innerHTML=h+empty;return}
+    const key={date:r=>r.p.posted_date||'',reactions:r=>r.m.reactions??-1,comments:r=>r.m.comments??-1,reposts:r=>r.m.reposts??-1,impressions:r=>r.m.impressions??-1,rate:r=>r.m.rate??-1}[pfSort.k];
+    rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*pfSort.d});
+    const th=(k,l,n)=>`<th data-ps="${k}" class="${n?'n ':''}${pfSort.k===k?'on':''}" aria-sort="${pfSort.k===k?(pfSort.d<0?'descending':'ascending'):'none'}">${esc(l)}${pfSort.k===k?(pfSort.d<0?' ↓':' ↑'):''}</th>`;
+    h+=`<p class="muted small" style="margin:0 0 10px">Latest numbers for each tracked post. Click a column to sort, or a post to open it.</p><div class="scroll"><table class="stack ptab"><thead><tr>${th('date','Posted')}<th>Exec</th><th>Post</th>${th('reactions','Reactions',1)}${th('comments','Comments',1)}${th('reposts','Reposts',1)}${th('impressions','Impressions',1)}${th('rate','Eng. rate',1)}</tr></thead><tbody>${rows.map(({p,m})=>`<tr data-open="${esc(p.id)}"><td data-l="Posted">${esc(fmt(p.posted_date))}</td><td data-l="Exec">${xchip(p.exec)}</td><td data-l="Post">${esc(postTitle(p))}<div class="muted small">${p.kind==='response'?'Response':'Original'}</div></td><td class="n" data-l="Reactions">${nf(m.reactions)}</td><td class="n" data-l="Comments">${nf(m.comments)}</td><td class="n" data-l="Reposts">${nf(m.reposts)}</td><td class="n" data-l="Impressions">${nf(m.impressions)}</td><td class="n" data-l="Eng. rate">${pct(m.rate)}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#pfBody').innerHTML=h;return}
+  if(!rows.length){$('#pfBody').innerHTML=empty;return}
+  if(pfTab==='working'){$('#pfBody').innerHTML=wwSection(rows,execs);return}
+  // overview
   h+=`<div class="tiles">${execs.map(x=>{const rs=rows.filter(r=>r.p.exec===x),ms=rs.map(r=>r.m);if(!rs.length)return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small">No tracked posts in this range.</p></div>`;
     const ni=cntOf(ms.map(m=>m.impressions));
     const tile=(l,v,sub,full)=>`<div class="tile"${full?` title="${esc(full)}"`:''}><span>${esc(l)}</span><b>${v}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
     return `<div class="execcol x-${x}"><h3>${esc(EXEC[x])}</h3><p class="muted small" style="margin:0">${rs.length} tracked post${rs.length===1?'':'s'}, averages per post</p><div class="tgrid">
       ${tile('Reactions',nf(avg(ms.map(m=>m.reactions))))}${tile('Comments',nf(avg(ms.map(m=>m.comments))))}${tile('Reposts',nf(avg(ms.map(m=>m.reposts))))}
       ${tile('Impressions',nf(avg(ms.map(m=>m.impressions))),ni?(ni<rs.length?`from ${ni} of ${rs.length} posts`:''):'import an export')}${tile('Eng. rate',pct(avg(ms.map(m=>m.rate))),ni?'':'needs impressions','Engagement rate: reactions, comments and reposts divided by impressions')}</div></div>`}).join('')}</div>`;
-  // original vs response
   h+=`<div class="psec"><h3>Originals and responses</h3><p class="muted small" style="margin:0 0 10px">Average per post.</p><div class="scroll"><table class="tb2 stack"><thead><tr><th>Exec</th><th>Type</th><th class="n">Posts</th><th class="n">Reactions</th><th class="n">Comments</th><th class="n">Reposts</th><th class="n">Impressions</th><th class="n">Engagement rate</th></tr></thead><tbody>${execs.flatMap(x=>['original','response'].map(k=>{const ms=rows.filter(r=>r.p.exec===x&&r.p.kind===k).map(r=>r.m);if(!ms.length)return '';
     return `<tr><td data-l="Exec">${xchip(x)}</td><td data-l="Type">${k==='original'?'Original':'Response'}</td><td class="n" data-l="Posts">${ms.length}</td><td class="n" data-l="Reactions">${nf(avg(ms.map(m=>m.reactions)))}</td><td class="n" data-l="Comments">${nf(avg(ms.map(m=>m.comments)))}</td><td class="n" data-l="Reposts">${nf(avg(ms.map(m=>m.reposts)))}</td><td class="n" data-l="Impressions">${nf(avg(ms.map(m=>m.impressions)))}</td><td class="n" data-l="Engagement rate">${pct(avg(ms.map(m=>m.rate)))}</td></tr>`})).join('')}</tbody></table></div></div>`;
-  // topics
-  h+=`<div class="psec"><h3>By topic</h3><p class="muted small" style="margin:0 0 10px">Average engagements (reactions + comments + reposts) per post. A post with several topics counts toward each one.</p>${execs.map(x=>{const rs=rows.filter(r=>r.p.exec===x);
-    const tp=Object.keys(TOPICS[x]||{}).map(t=>{const ms=rs.filter(r=>postTopics(r.p).includes(t)).map(r=>r.m);return {t,n:ms.length,v:avg(ms.map(m=>m.eng))}}).filter(r=>r.n).sort((a,b)=>b.v-a.v);
-    if(!tp.length)return '';const mx=Math.max(1,...tp.map(r=>r.v||0));
-    return `<div class="queue x-${x}" style="margin-top:12px"><h3 style="font-size:18px">${esc(EXEC[x])}</h3><div class="scroll"><table class="tb2 stack bars"><colgroup><col style="width:30%"><col style="width:55%"><col style="width:15%"></colgroup><thead><tr><th>Topic</th><th>Avg engagements</th><th class="n">Posts</th></tr></thead><tbody>${tp.map(r=>`<tr title="${esc(r.t)}: ${esc(nf(r.v))} average engagements over ${r.n} post${r.n===1?'':'s'}"><td data-l="Topic"><b>${esc(r.t)}</b></td><td data-l="Avg engagements"><div class="bv"><div class="tbar" style="width:${Math.max(2,Math.round((r.v||0)/mx*220))}px"></div><span>${esc(nf(r.v))}</span></div></td><td class="n" data-l="Posts">${r.n}</td></tr>`).join('')}</tbody></table></div></div>`}).join('')||'<p class="muted small">Tag posts with topics to see this.</p>'}</div>`;
-  h+=wwSection(rows,execs);
-  // table
-  const key={date:r=>r.p.posted_date||'',reactions:r=>r.m.reactions??-1,comments:r=>r.m.comments??-1,reposts:r=>r.m.reposts??-1,impressions:r=>r.m.impressions??-1,rate:r=>r.m.rate??-1}[pfSort.k];
-  rows.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*pfSort.d});
-  const th=(k,l,n)=>`<th data-ps="${k}" class="${n?'n ':''}${pfSort.k===k?'on':''}" aria-sort="${pfSort.k===k?(pfSort.d<0?'descending':'ascending'):'none'}">${esc(l)}${pfSort.k===k?(pfSort.d<0?' ↓':' ↑'):''}</th>`;
-  h+=`<div class="psec"><h3>Posts</h3><p class="muted small" style="margin:0 0 10px">Latest numbers for each post. Click a column to sort, or a post to open it.</p><div class="scroll"><table class="stack ptab"><thead><tr>${th('date','Posted')}<th>Exec</th><th>Post</th>${th('reactions','Reactions',1)}${th('comments','Comments',1)}${th('reposts','Reposts',1)}${th('impressions','Impressions',1)}${th('rate','Eng. rate',1)}</tr></thead><tbody>${rows.map(({p,m})=>`<tr data-open="${esc(p.id)}"><td data-l="Posted">${esc(fmt(p.posted_date))}</td><td data-l="Exec">${xchip(p.exec)}</td><td data-l="Post">${esc(postTitle(p))}<div class="muted small">${p.kind==='response'?'Response':'Original'}</div></td><td class="n" data-l="Reactions">${nf(m.reactions)}</td><td class="n" data-l="Comments">${nf(m.comments)}</td><td class="n" data-l="Reposts">${nf(m.reposts)}</td><td class="n" data-l="Impressions">${nf(m.impressions)}</td><td class="n" data-l="Eng. rate">${pct(m.rate)}</td></tr>`).join('')}</tbody></table></div></div>`;
   $('#pfBody').innerHTML=h}
 $('#pfBody').addEventListener('click',e=>{const t=e.target.closest('[data-ps]');if(!t)return;const k=t.dataset.ps;pfSort=pfSort.k===k?{k,d:-pfSort.d}:{k,d:-1};renderPerf()});
 
@@ -1688,7 +1706,7 @@ function cmHtml(c,p,withPost){const can=canHandle(p);const when=c.handled_at?new
   return `<div class="pcm">${withPost?`<div class="small" style="margin-bottom:4px">${xchip(p.exec)} <a href="#post-${esc(p.id)}" data-open="${esc(p.id)}">${esc(postTitle(p))}</a></div>`:''}<div class="by">${au}${c.likes?` · ${esc(c.likes)} like${c.likes===1?'':'s'}`:''}${c.commented_at?' · '+esc(String(c.commented_at).slice(0,10)):''} · ${st}</div><div style="white-space:pre-line">${esc(c.text)}</div>${acts?`<div class="cmacts">${acts}</div>`:''}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-cmset]');if(!b)return;e.stopPropagation();b.disabled=true;
   try{await api.setComment(b.dataset.cm,b.dataset.cmset);renderPerf();renderWeek();nav();if(cur)renderPostPerf();toast(b.dataset.cmset==='replied'?'Marked as replied':b.dataset.cmset==='skipped'?'Marked: no reply needed':'Back on the waiting list')}catch(err){b.disabled=false;toast(err.message)}},true);
-function waitingQueue(execs,title){const w=waitingComments(execs);if(!w.length)return '';const N=4;const more=w.length>N?`<details class="cmmore"><summary>Show ${w.length-N} more</summary>${w.slice(N,40).map(({c,p})=>cmHtml(c,p,true)).join('')}</details>`:'';
+function waitingQueue(execs,title,all){const w=waitingComments(execs);if(!w.length)return '';const N=all?200:4;const more=w.length>N?`<details class="cmmore"><summary>Show ${w.length-N} more</summary>${w.slice(N,40).map(({c,p})=>cmHtml(c,p,true)).join('')}</details>`:'';
   return `<div class="queue" style="margin:0 0 24px"><h3>${esc(title)} (${w.length})</h3><p class="muted small" style="margin:-4px 0 6px">A short reply from the exec keeps the conversation going and usually helps the post reach more people.</p>${w.slice(0,N).map(({c,p})=>cmHtml(c,p,true)).join('')}${more}</div>`}
 
 /* ---------------- what's working ---------------- */
@@ -1702,12 +1720,13 @@ const WW={
   length:{label:'Post length',note:'Words in the whole post.',order:['Short (under 100 words)','Medium (100–200)','Long (over 200)'],of:p=>{const w=(p.draft||'').trim().split(/\s+/).filter(Boolean).length;return !w?null:w<100?'Short (under 100 words)':w<=200?'Medium (100–200)':'Long (over 200)'}},
   day:{label:'Day',note:'Day of the week the post went out.',order:DOW,of:p=>p.posted_date?DOW[pd(p.posted_date).getDay()]:null},
   time:{label:'Time of day',note:'Only posts with a single-post LinkedIn export, which is the only place the time comes from.',order:['Before 10 am','10 am – 1 pm','After 1 pm'],of:p=>{const h=hourOf(pubTime(p)||'');return h==null?null:h<10?'Before 10 am':h<13?'10 am – 1 pm':'After 1 pm'}},
+  topic:{label:'Topic',note:'Topics tagged on each post. A post with several topics counts toward each one.',order:x=>Object.keys(TOPICS[x]||{}),multi:true,sort:true,of:p=>postTopics(p)},
   kind:{label:'Original or response',note:'Original posts against responses to someone else\'s post.',order:['Original','Response'],of:p=>p.kind==='response'?'Response':'Original'}};
 function wwSection(rows,execs){const d=WW[wwDim]||WW.image;
-  let h=`<div class="psec"><h3>What's working</h3><p class="muted small" style="margin:0 0 10px">Average engagements per post, grouped by one thing at a time. These are hints, not proof: with only a few posts, one standout post can swing an average, so groups with fewer than 3 posts are greyed out.</p>
+  let h=`<div><p class="muted small" style="margin:0 0 10px">Average engagements (reactions + comments + reposts) per post, grouped by one thing at a time. These are hints, not proof: with only a few posts, one standout post can swing an average, so groups with fewer than 3 posts are greyed out.</p>
   <div class="seg" id="wwDim" role="group" aria-label="Compare by" style="flex-wrap:wrap;margin-bottom:6px">${Object.entries(WW).map(([k,v])=>`<button type="button" data-ww="${k}" class="${k===wwDim?'on':''}">${esc(v.label)}</button>`).join('')}</div><p class="muted small" style="margin:0 0 4px">${esc(d.note)}</p>`;
-  h+=execs.map(x=>{const rs=rows.filter(r=>r.p.exec===x);const g={};for(const r of rs){const k=d.of(r.p);if(k)(g[k]=g[k]||[]).push(r.m)}
-    const gs=d.order.filter(k=>g[k]).map(k=>({k,n:g[k].length,v:avg(g[k].map(m=>m.eng)),rate:avg(g[k].map(m=>m.rate))}));
+  h+=execs.map(x=>{const rs=rows.filter(r=>r.p.exec===x);const g={};for(const r of rs){const ks=d.of(r.p);for(const k of (Array.isArray(ks)?ks:[ks]))if(k)(g[k]=g[k]||[]).push(r.m)}
+    const gs=(typeof d.order==='function'?d.order(x):d.order).filter(k=>g[k]).map(k=>({k,n:g[k].length,v:avg(g[k].map(m=>m.eng)),rate:avg(g[k].map(m=>m.rate))}));if(d.sort)gs.sort((a,b)=>(b.v||0)-(a.v||0));
     if(!gs.length)return `<div class="queue x-${x}" style="margin-top:12px"><h3 style="font-size:18px">${esc(EXEC[x])}</h3><p class="muted small">No posts with this information yet.</p></div>`;
     const mx=Math.max(1,...gs.map(r=>r.v||0));const ok=gs.filter(r=>r.n>=3).sort((a,b)=>b.v-a.v);
     let verdict='Not enough posts in at least two groups to compare yet.';
