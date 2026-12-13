@@ -388,6 +388,30 @@ def norm_result(item):
 
 
 # ---------------------------------------------------------------- main
+def sync_comments(url, key, cfg, settings, today):
+    """Save the comments from every recent check (including checks made before comment
+    tracking was set up), then email the new ones. Safe to repeat: comments are stored once."""
+    try:
+        since = (today - timedelta(days=max(cfg["checkpoints_days"]) + cfg["grace_days"] + 7)).isoformat()
+        ms = sb_get(url, key, f"post_metrics?select=post_id,top_comments,captured_at,posts(id,exec)&source=eq.public"
+                              f"&captured_at=gte.{since}&order=captured_at") or []
+        crow = []
+        for m in ms:
+            if m.get("posts") and isinstance(m.get("top_comments"), list):
+                crow += comment_rows(m["posts"], [c for c in m["top_comments"] if isinstance(c, dict) and c.get("text")])
+        uniq = {(r["post_id"], r["comment_key"]): r for r in crow}   # latest check wins
+        save_comments(url, key, list(uniq.values()))
+        if uniq:
+            print(f"{len(uniq)} comment(s) from recent checks saved.")
+        return comment_alerts(url, key, cfg, settings)
+    except urllib.error.HTTPError as e:
+        body = e.read()[:300]
+        print(f"Couldn't save comments or send comment alerts: HTTP {e.code} {body!r}")
+        if b"post_comments" in body:
+            print("Run update_12.sql in Supabase.")
+        return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", help="read Apify results from a JSON file instead of calling Apify")
@@ -453,6 +477,8 @@ def main():
     run, state, msg, info = plan_budget(checks, cfg, used, cycle_end, limit, now)
     print(f"Apify: ${used:.2f} used, ${info['finder_reserve_usd']:.2f} set aside for the finder, limit ${limit:.2f}. Running {len(run)} of {len(checks)}.")
     if not run:
+        if not (args.dry_run or args.posts):
+            sync_comments(url, key, cfg, settings, today)
         return save_status(url, key, {"state": state, "message": msg, "due": len(checks), **info}, args.dry_run or args.posts)
 
     # 3. look the posts up
@@ -490,19 +516,7 @@ def main():
     alerted = 0
     if not (args.dry_run or args.posts):
         sb_upsert(url, key, "post_metrics", rows, "post_id,source,checkpoint")
-        try:
-            crow = []
-            for c in run:
-                r = next((m for m in rows if m["post_id"] == c["post"]["id"]), None)
-                if r:
-                    crow += comment_rows(c["post"], r["top_comments"])
-            save_comments(url, key, crow)
-            alerted = comment_alerts(url, key, cfg, settings)
-        except urllib.error.HTTPError as e:
-            body = e.read()[:300]
-            print(f"Couldn't save comments or send comment alerts: HTTP {e.code} {body!r}")
-            if b"post_comments" in body:
-                print("Run update_12.sql in Supabase.")
+        alerted = sync_comments(url, key, cfg, settings, today)
     elif args.dry_run or args.posts:
         for c in run:
             r = next((m for m in rows if m["post_id"] == c["post"]["id"]), None)
