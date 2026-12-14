@@ -68,6 +68,11 @@ nav a.on,nav a:hover{background:var(--bg);color:var(--ink)}
 nav a{flex:none}
 nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:11px;padding:1px 7px;margin-inline-start:4px}
 .who{display:flex;gap:8px;align-items:center;font-size:13px}
+.acct{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;max-height:40px;overflow:hidden}
+.acct #who{font-size:12px;line-height:16px;color:var(--soft);white-space:nowrap}
+.acct #who:empty{display:none}
+.acct #signOut{min-height:0;height:auto;padding:0;border:0;background:none;font-size:13px;line-height:18px;font-weight:600;color:var(--ink);text-align:left}
+.acct #signOut:hover{text-decoration:underline;background:none}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:2px}
 .seg button{border:0;min-height:34px;padding:4px 12px;border-radius:7px;background:transparent}
 .seg button.on{background:var(--ink);color:var(--bg)}
@@ -80,9 +85,9 @@ nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:
 <div id="demo">Demo mode: sample data stored only in this browser tab. <label style="display:inline;color:inherit">Preview as <select id="demoRole"><option value="admin">You (admin)</option><option value="chris">Chris (approver)</option><option value="nick">Nick (approver)</option><option value="viewer">MacGyver viewer</option></select></label></div>
 <header>
   <div class="bar">
-    <div class="brand"><img class="logo" src="favicon.svg" alt="" width="30" height="30"><h1>Cybrary content desk</h1><span class="muted small" id="who"></span></div>
+    <div class="brand"><img class="logo" src="favicon.svg" alt="" width="30" height="30"><h1>Cybrary content desk</h1></div>
     <div class="seg" id="execSeg"><button data-x="all" class="on">Both</button><button data-x="chris">Chris</button><button data-x="nick">Nick</button></div>
-    <button class="ghost small" id="signOut" hidden>Sign out</button>
+    <div class="acct"><span id="who"></span><button class="ghost" id="signOut" hidden>Sign out</button></div>
   </div>
   <div class="bar" style="padding-top:0"><nav id="nav"></nav></div>
 </header>
