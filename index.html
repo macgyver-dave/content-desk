@@ -522,6 +522,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 .src textarea{min-height:260px;max-height:70vh;font-size:15px;line-height:1.55}
 .boldbtn{min-height:34px;min-width:38px;padding:4px 10px;border-radius:99px;font-size:14px;font-weight:800;margin-bottom:4px;font-family:inherit}
 .licard .tx strong{font-weight:700}
+.odhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.odhead h3{margin:0}
 .snipbtn{min-height:34px;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:4px}
 .snipmenu{position:absolute;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0003;padding:6px;width:min(420px,calc(100vw - 32px));max-height:360px;overflow-y:auto}
 .snipmenu button{display:block;width:100%;text-align:start;border:0;border-radius:8px;padding:8px 10px;min-height:0;background:transparent}
@@ -885,7 +886,7 @@ function renderWeek(){
   let q='';
   if(me.role==='approver'){const mine=inRev.filter(p=>p.exec===me.exec);if(mine.length)q=`<div class="queue" style="margin:0 0 24px"><h3>Waiting for your approval</h3>${mine.map(rowHtml).join('')}</div>`}
   else{const od=inRev.filter(isOverdue),rest=inRev.filter(p=>!isOverdue(p));
-    if(od.length)q+=`<div class="queue overdue" style="margin:0 0 24px"><h3>Overdue for approval</h3><p class="muted small" style="margin:-4px 0 10px">Waiting more than 2 days. Send a reminder and the clock starts over.</p>${od.map(p=>rowHtml(p,true)).join('')}</div>`;
+    if(od.length)q+=`<div class="queue overdue" style="margin:0 0 24px"><div class="odhead"><h3>Overdue for approval</h3>${canWrite()&&od.length>1?`<button type="button" class="remind" data-remindall>${new Set(od.map(p=>p.exec)).size===1?`Remind ${esc(FIRST[od[0].exec])} about all ${od.length}`:`Send all reminders (${od.length})`}</button>`:''}</div><p class="muted small" style="margin:-4px 0 10px">Waiting more than 2 days. Send a reminder and the clock starts over.${od.length>1?' Reminding all at once sends one email per exec that lists every post.':''}</p>${od.map(p=>rowHtml(p,true)).join('')}</div>`;
     if(rest.length)q+=`<div class="queue" style="margin:0 0 24px"><h3>Out for approval</h3>${rest.map(p=>rowHtml(p)).join('')}</div>`}
   $('#approvalQ').innerHTML=q;
   const attn=visible().filter(p=>['changes_requested','approved','drafting','idea'].includes(p.status)&&!inWeek(p,m)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
@@ -1145,16 +1146,16 @@ $('#srcForm').addEventListener('submit',e=>{e.preventDefault();const url=$('#src
 $('#srcReset').onclick=()=>saveSources(NEWS_DEFAULT,'Source list reset');
 
 /* ---------------- email templates editor ---------------- */
-const TPL_NAMES={email_request:'Approval request (one post)',email_request_multi:'Approval request (several posts)',email_reminder:'Reminder'};
+const TPL_NAMES={email_request:'Approval request (one post)',email_request_multi:'Approval request (several posts)',email_reminder:'Reminder (one post)',email_reminder_multi:'Reminder (several posts)'};
 function samplePost(){return S.posts.find(p=>p.status==='in_review'&&p.kind==='response')||S.posts.find(p=>p.status==='in_review')||S.posts[0]||{exec:'chris',kind:'original',planned_date:iso(new Date()),topic:'Sample post',week:1,id:'sample'}}
 function renderTplEditor(){const box=$('#tplList');if(!box||box.dataset.dirty)return;
   box.innerHTML=Object.keys(TPL_NAMES).map(k=>{const t=tpl(k);const custom=!!S.settings[k];return `<div class="tplw" data-k="${k}"><h4>${esc(TPL_NAMES[k])}${custom?'':' <span class="muted small" style="font-weight:400">(default)</span>'}</h4>
     <div><label for="ts-${k}">Subject</label><input id="ts-${k}" class="ts" value="${esc(t.subject)}"></div>
     <div><label for="tb-${k}">Message</label><textarea id="tb-${k}" class="tb">${esc(t.body)}</textarea></div>
-    <div class="phs">${(k==='email_request_multi'?PH_MULTI:PLACEHOLDERS).map(([n,d])=>`<button type="button" data-ph="${n}" title="${esc(d)}">{${n}}</button>`).join('')}</div>
+    <div class="phs">${(/_multi$/.test(k)?PH_MULTI:PLACEHOLDERS).map(([n,d])=>`<button type="button" data-ph="${n}" title="${esc(d)}">{${n}}</button>`).join('')}</div>
     <div class="row2"><button type="button" class="pri" data-tsave>Save</button><button type="button" data-treset>Reset to default</button><span class="muted small" data-tmsg></span></div>
     <details><summary class="small">Preview with a real post</summary><pre class="tprev"></pre></details></div>`}).join('');
-  $$('.tplw').forEach(w=>{let last=w.querySelector('.tb');const prev=()=>{const multi=w.dataset.k==='email_request_multi';const p=samplePost();const ps=multi?(S.posts.filter(q=>q.exec===p.exec&&q.planned_date).sort((a,b)=>b.planned_date.localeCompare(a.planned_date)).slice(0,2).reverse()):[p];const f=x=>multi?fillMulti(x,ps.length?ps:[p]):fillTpl(x,p);w.querySelector('.tprev').textContent='Subject: '+f(w.querySelector('.ts').value)+'\n\n'+f(w.querySelector('.tb').value)};prev();
+  $$('.tplw').forEach(w=>{let last=w.querySelector('.tb');const prev=()=>{const multi=/_multi$/.test(w.dataset.k);const p=samplePost();const ps=multi?(S.posts.filter(q=>q.exec===p.exec&&q.planned_date&&(w.dataset.k!=='email_reminder_multi'||q.status==='in_review')).sort((a,b)=>b.planned_date.localeCompare(a.planned_date)).slice(0,2).reverse()):[p];const f=x=>multi?fillMulti(x,ps.length?ps:[p]):fillTpl(x,p);w.querySelector('.tprev').textContent='Subject: '+f(w.querySelector('.ts').value)+'\n\n'+f(w.querySelector('.tb').value)};prev();
     w.querySelectorAll('.ts,.tb').forEach(f=>{f.addEventListener('focus',()=>last=f);f.addEventListener('input',()=>{box.dataset.dirty='1';w.querySelector('[data-tmsg]').textContent='Unsaved changes';prev()})});
     w.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const k=w.dataset.k;
       if(b.dataset.ph){const f=last,st=f.selectionStart??f.value.length;f.setRangeText('{'+b.dataset.ph+'}',st,f.selectionEnd??st,'end');f.focus();f.dispatchEvent(new Event('input'))}
@@ -1492,13 +1493,14 @@ const kindWord=p=>p.kind==='response'?'response post':'LinkedIn post';
 const TPL_DEFAULT={
   email_request:{subject:'Approval needed: {title} ({date})',body:'Hi {first_name},\n\nYour {post_type} for {date} is ready for your approval:\n\n{week_title}\n\nRead it and approve it (or send it back with a note) here:\n{link}{original_section}\n\nThanks!'},
   email_request_multi:{subject:'Approval needed: {count} posts ({dates})',body:'Hi {first_name},\n\nYou have {count} posts ready for your approval:\n\n{post_list}\n\nOpen each link to read it and approve it (or send it back with a note).\n\nThanks!'},
+  email_reminder_multi:{subject:'Reminder: {count} posts are waiting for your approval',body:'Hi {first_name},\n\nJust a quick reminder: these {count} posts are still waiting for your approval:\n\n{post_list}\n\nEach link opens the post so you can read it and approve it (or send it back with a note). It only takes a minute.\n\nThanks!'},
   email_reminder:{subject:'Reminder: {title} is waiting for your approval',body:'Hi {first_name},\n\nJust a quick reminder: your {post_type} for {date} is still waiting for your approval (sent {waiting}).\n\n{week_title}\n\nIt only takes a minute to read and approve here:\n{link}\n\nThanks!'}};
 const PLACEHOLDERS=[['first_name','Chris or Nick'],['post_type','"LinkedIn post" or "response post"'],['date','Post date if scheduled, otherwise the draft date'],['post_date','Scheduled post date, e.g. Dec 15'],['draft_date','Date it was drafted'],['title','Post title'],['week_title','Week number + title'],['link','Link to the post in this app'],['original_link','Link to the LinkedIn post being responded to'],['original_section','"The post it responds to:" + link (responses only)'],['waiting','How long ago it was sent, e.g. 2 days ago']];
 const tpl=k=>({...TPL_DEFAULT[k],...(S.settings[k]||{})});
-const PH_MULTI=[['first_name','Chris or Nick'],['count','How many posts'],['dates','The posts\' dates, e.g. Dec 15 and Dec 17'],['post_list','Each post: week, title, date, link (and the post it responds to)']];
+const PH_MULTI=[['first_name','Chris or Nick'],['count','How many posts'],['dates','The posts\' dates, e.g. Dec 15 and Dec 17'],['post_list','Each post: week, title, date, link (and the post it responds to); reminders also say when it was sent']];
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+(a.length>2?',':'')+' and '+a[a.length-1];
 function fillMulti(t,ps){const ds=[...new Set(ps.map(p=>p.posted_date||p.planned_date).filter(Boolean).sort())].map(fmt);
-  const list=ps.map(p=>{const ol=p.kind==='response'&&safeUrl(p.source_url)?`\n   Responds to: ${p.source_url}`:'';return `• ${headTitle(p)} (${p.kind==='response'?'response':'original'}, ${p.posted_date?'posts '+fmt(p.posted_date):'drafted '+fmt(p.planned_date)})\n   ${appLink(p.id)}${ol}`}).join('\n\n');
+  const list=ps.map(p=>{const ol=p.kind==='response'&&safeUrl(p.source_url)?`\n   Responds to: ${p.source_url}`:'';return `• ${headTitle(p)} (${p.kind==='response'?'response':'original'}, ${p.posted_date?'posts '+fmt(p.posted_date):'drafted '+fmt(p.planned_date)}${p.status==='in_review'&&waitingSince(p)?', sent '+daysAgo(waitingSince(p)):''})\n   ${appLink(p.id)}${ol}`}).join('\n\n');
   const v={first_name:FIRST[ps[0].exec],count:String(ps.length),dates:andList(ds),post_list:list};
   return t.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)}
 async function markSent(ps){const now=new Date().toISOString();ps.forEach(p=>SEL.delete(p.id));
@@ -1538,7 +1540,23 @@ async function remind(p){cur&&cur.id===p.id&&await flush();
     const now=new Date().toISOString();await api.savePost({id:p.id,last_reminded_at:now});await api.addNote(p.id,'reminded','');
     const fresh=S.posts.find(x=>x.id===p.id)||p;fresh.last_reminded_at=now;renderAll();if(cur&&cur.id===p.id){refreshDrawer(false);loadNotes()}})}
 
-document.addEventListener('click',async e=>{const ws=e.target.closest('[data-weeksend]');if(ws){const m=postingWeek();sendBatch(S.posts.filter(p=>p.exec===ws.dataset.weeksend&&inWeek(p,m)&&SENDABLE.includes(p.status)));return}
+async function logReminder(p){const now=new Date().toISOString();await api.savePost({id:p.id,last_reminded_at:now});await api.addNote(p.id,'reminded','');const f=S.posts.find(x=>x.id===p.id)||p;f.last_reminded_at=now}
+async function remindBatch(all){if(!canWrite())return;if(cur&&all.some(p=>p.id===cur.id))await flush();
+  const groups=['chris','nick'].map(x=>all.filter(p=>p.exec===x&&p.status==='in_review').sort((a,b)=>(waitingSince(a)||0)-(waitingSince(b)||0))).filter(g=>g.length);
+  if(!groups.length){toast('Nothing is waiting for approval.');return}
+  let i=0;const next=()=>{if(i>=groups.length){renderAll();if(cur&&all.some(p=>p.id===cur.id)){refreshDrawer(false);loadNotes()}return}const g=groups[i++];const x=g[0].exec,to=approverOf(x);
+    const m=g.length===1?reminderMsg(g[0]):(()=>{const t=tpl('email_reminder_multi');return {subject:fillMulti(t.subject,g),body:fillMulti(t.body,g)}})();
+    const logAll=async()=>{for(const p of g)await logReminder(p)};const btns=[];
+    if(to)btns.push({label:'Send email',pri:true,fn:async(t,subj)=>{if(!subj.trim()||!t.trim()){toast('Add a subject and a message.');return false}
+      await api.queueEmail({post_id:g[0].id,post_ids:g.map(p=>p.id),kind:'reminder',to_email:to.email,to_name:to.name,subject:subj.trim(),body:t});await logAll();toast(DEMO?`Demo: the reminder to ${FIRST[x]} would go out within a minute`:`Reminder to ${FIRST[x]} goes out within a minute`)}});
+    btns.push({label:'Copy instead',fn:async t=>{try{await navigator.clipboard.writeText(t)}catch(err){}await logAll();toast('Copied. Paste it into Slack or your email.')}});
+    openModal(`Remind ${FIRST[x]}`+(groups.length>1?` (${i} of ${groups.length})`:''),
+      (to?`To ${to.name} (${to.email}). Sent from your Google account; replies come to you. `:`${FIRST[x]} isn't on the team list yet, so this can't be emailed. Add them under Settings > Team. `)+`One reminder covering ${g.length} post${g.length===1?'':'s'}: ${andList(g.map(postTitle))}. Sending or copying it logs ${g.length===1?'the reminder and restarts its':'a reminder on each and restarts their'} 2-day clock${g.length===1?'':'s'}; closing changes nothing.`,
+      m.body,btns,m.subject,()=>setTimeout(next,60))};
+  next()}
+
+document.addEventListener('click',async e=>{const ra=e.target.closest('[data-remindall]');if(ra){e.stopPropagation();remindBatch(S.posts.filter(isOverdue).filter(p=>execF==='all'||p.exec===execF));return}
+  const ws=e.target.closest('[data-weeksend]');if(ws){const m=postingWeek();sendBatch(S.posts.filter(p=>p.exec===ws.dataset.weeksend&&inWeek(p,m)&&SENDABLE.includes(p.status)));return}
   const r=e.target.closest('[data-remind]');if(r){e.stopPropagation();const p=S.posts.find(x=>String(x.id)===r.dataset.remind);if(p)try{await remind(p)}catch(err){toast(err.message)}return}
   const t=e.target.closest('[data-open],[data-add],[data-use],[data-fs],[data-st],[data-rev],[data-act],[data-close],[data-delm],[data-more]');if(!t)return;
   const d=t.dataset;
