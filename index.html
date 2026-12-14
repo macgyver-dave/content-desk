@@ -242,7 +242,7 @@ button.remind{min-height:36px;padding:6px 14px;border-radius:99px;font-size:14px
         <div><label for="cDate">Draft date</label><input id="cDate" type="date"></div>
       </div>
       <div><label for="cTopic">Topic / headline</label><input id="cTopic" placeholder="What's this post about?"></div>
-      <div style="margin-top:14px"><div class="dhead"><label for="cDraft">Post</label><button type="button" class="snipbtn" data-snip="cDraft" aria-haspopup="true">Insert snippet</button></div><div class="emo" data-for="cDraft"></div><textarea id="cDraft" placeholder="Write the post here."></textarea><div class="count" id="cCount"></div></div>
+      <div style="margin-top:14px"><div class="dhead"><label for="cDraft">Post</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="boldbtn" data-bold="cDraft" title="Bold the selected words (Ctrl+B or ⌘B)" aria-label="Bold">B</button><button type="button" class="snipbtn" data-snip="cDraft" aria-haspopup="true">Insert snippet</button></div></div><div class="emo" data-for="cDraft"></div><textarea id="cDraft" placeholder="Write the post here."></textarea><div class="count" id="cCount"></div></div>
       <div class="topicbox" id="cTopicsBox"></div>
       <details class="lip"><summary>LinkedIn preview</summary><div class="lipw" id="cPrev" data-src="c"></div></details>
       <div class="imgbox" id="cImg"></div>
@@ -520,6 +520,8 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 .stepper button:disabled{cursor:default}
 .src{background:var(--panel);border-radius:12px;padding:14px;margin:14px 0}
 .src textarea{min-height:260px;max-height:70vh;font-size:15px;line-height:1.55}
+.boldbtn{min-height:34px;min-width:38px;padding:4px 10px;border-radius:99px;font-size:14px;font-weight:800;margin-bottom:4px;font-family:inherit}
+.licard .tx strong{font-weight:700}
 .snipbtn{min-height:34px;padding:4px 12px;border-radius:99px;font-size:13px;font-weight:600;margin-bottom:4px}
 .snipmenu{position:absolute;z-index:40;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0003;padding:6px;width:min(420px,calc(100vw - 32px));max-height:360px;overflow-y:auto}
 .snipmenu button{display:block;width:100%;text-align:start;border:0;border-radius:8px;padding:8px 10px;min-height:0;background:transparent}
@@ -661,7 +663,7 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
     <label for="pSrcText">Original post text (for reviewers)</label><textarea id="pSrcText"></textarea>
     <div class="small" style="margin-top:8px"><a id="pOpen" href="#" target="_blank" rel="noopener">Open the original on LinkedIn</a></div>
   </div>
-  <div style="margin-top:16px"><div class="dhead"><label for="pDraft">Draft</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="snipbtn" id="pSnipBtn" data-snip="pDraft" aria-haspopup="true">Insert snippet</button><button type="button" id="cmtBtn" class="cmtbtn" disabled title="Select some words in the draft first">Comment on selected text</button></div></div><div class="emo" data-for="pDraft"></div>
+  <div style="margin-top:16px"><div class="dhead"><label for="pDraft">Draft</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="boldbtn" data-bold="pDraft" title="Bold the selected words (Ctrl+B or ⌘B)" aria-label="Bold">B</button><button type="button" class="snipbtn" id="pSnipBtn" data-snip="pDraft" aria-haspopup="true">Insert snippet</button><button type="button" id="cmtBtn" class="cmtbtn" disabled title="Select some words in the draft first">Comment on selected text</button></div></div><div class="emo" data-for="pDraft"></div>
   <div class="hl" id="pHl"><div class="hlb" id="pBack" aria-hidden="true"></div><textarea id="pDraft" placeholder="Write the post here."></textarea></div><div class="count" id="pCount"></div>
   <details class="lip"><summary>LinkedIn preview</summary><div class="lipw" id="pPrev" data-src="p"></div></details>
   <form class="cmtform" id="cmtForm" hidden><div class="q" id="cmtQuote"></div><div><label for="cmtBody">Comment</label><textarea id="cmtBody" placeholder="What should change here?"></textarea></div><div><label for="cmtSug">Suggest different wording (optional)</label><textarea id="cmtSug" placeholder="Type the wording you'd prefer"></textarea></div><div class="row2"><button class="pri" type="submit">Add comment</button><button type="button" id="cmtCancel">Cancel</button></div></form>
@@ -685,6 +687,29 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+/* bold: stored as **words** in the draft; LinkedIn gets real bold when pasted */
+const BOLD_RE=/\*\*(?=\S)([\s\S]*?\S)\*\*/g;
+const plainOf=t=>String(t||'').replace(BOLD_RE,'$1');
+const boldSegs=t=>{const out=[];let last=0;String(t||'').replace(BOLD_RE,(m,inner,i)=>{if(i>last)out.push({t:t.slice(last,i),b:false});out.push({t:inner,b:true});last=i+m.length;return m});if(last<String(t||'').length)out.push({t:String(t).slice(last),b:false});return out};
+const boldHtml=(t,n=Infinity)=>{let left=n,h='';for(const g of boldSegs(t)){if(left<=0)break;const x=g.t.slice(0,left);left-=x.length;h+=g.b?`<strong>${esc(x)}</strong>`:esc(x)}return h};
+const charCount=t=>`${plainOf(t).length.toLocaleString()} / 3,000 characters`;
+function toggleBold(ta){if(!ta||ta.readOnly||ta.disabled)return;const v=ta.value;let a=ta.selectionStart,b=ta.selectionEnd;
+  while(a<b&&/\s/.test(v[a]))a++;while(b>a&&/\s/.test(v[b-1]))b--;
+  const spans=[];v.replace(BOLD_RE,(m,inner,i)=>{spans.push([i,i+m.length]);return m});
+  const inside=spans.find(([s,e])=>a>=s&&b<=e&&a<=e-2&&b>=s+2);
+  if(inside){const [s,e]=inside;ta.setRangeText(v.slice(s+2,e-2),s,e,'select');}
+  else if(a===b){ta.setRangeText('**bold text**',a,a,'end');ta.setSelectionRange(a+2,a+11)}
+  else{let s0=a,e0=b;for(const [s,e] of spans){if(s<b&&e>a){s0=Math.min(s0,s);e0=Math.max(e0,e)}}
+    const sel=v.slice(s0,e0).replace(/\*\*/g,'');
+    const out=sel.split('\n').map(l=>{const m=l.match(/^(\s*)([\s\S]*?)(\s*)$/);return m[2]?`${m[1]}**${m[2]}**${m[3]}`:l}).join('\n');
+    ta.setRangeText(out,s0,e0,'select')}
+  ta.focus();ta.dispatchEvent(new Event('input',{bubbles:true}))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bold]');if(b)toggleBold($('#'+b.dataset.bold))});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='b'&&e.target.matches&&e.target.matches('#cDraft,#pDraft')){e.preventDefault();toggleBold(e.target)}});
+async function copyPost(t){const plain=plainOf(t);
+  const html=String(t||'').split('\n').map(l=>l.trim()?`<p>${boldHtml(l)}</p>`:'<p><br></p>').join('');
+  try{if(window.ClipboardItem&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([plain],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);return true}}catch(e){}
+  try{await navigator.clipboard.writeText(plain);return true}catch(e){return false}}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
 const EXEC={chris:'Chris Murphy',nick:'Nick Misner'};
@@ -1182,7 +1207,7 @@ function addFromWeek(x,k){
 /* ---------------- original composer ---------------- */
 let cx='chris',cFile=null,cDateTouched=false;
 const LS='desk-composer';
-function composerDefaults(){if(!cDateTouched)$('#cDate').value=openSlot(cx,'original');$('#cCount').textContent=`${$('#cDraft').value.length} / 3,000 characters`;setTimeout(composerExtras);
+function composerDefaults(){if(!cDateTouched)$('#cDate').value=openSlot(cx,'original');$('#cCount').textContent=charCount($('#cDraft').value);setTimeout(composerExtras);
   drawImg($('#cImg'),cFile?URL.createObjectURL(cFile):'',true,{pick:f=>{cFile=f;composerDefaults()},remove:()=>{cFile=null;composerDefaults()}});renderOriginals()}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({cx,topic:$('#cTopic').value,draft:$('#cDraft').value}))}catch(e){}}
 try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){cx=d.cx||'chris';$('#cTopic').value=d.topic||'';$('#cDraft').value=d.draft||''}}catch(e){}
@@ -1192,7 +1217,7 @@ $('#cDate').addEventListener('input',()=>{cDateTouched=true});
 let cTopics=null;
 function composerExtras(){const p={id:'~c',exec:cx,kind:'original',topic:$('#cTopic').value,draft:$('#cDraft').value,planned_date:$('#cDate').value,topics:cTopics};
   topicBox($('#cTopicsBox'),p,true,list=>{cTopics=list;composerExtras()});renderPreview($('#cPrev'),cx,$('#cDraft').value,cFile?URL.createObjectURL(cFile):'')}
-['cTopic','cDraft'].forEach(i=>$('#'+i).addEventListener('input',()=>{saveLocal();$('#cCount').textContent=`${$('#cDraft').value.length} / 3,000 characters`;composerExtras()}));
+['cTopic','cDraft'].forEach(i=>$('#'+i).addEventListener('input',()=>{saveLocal();$('#cCount').textContent=charCount($('#cDraft').value);composerExtras()}));
 $('#cDate').addEventListener('input',()=>composerExtras());
 async function saveComposer(open){const topic=$('#cTopic').value.trim(),draft=$('#cDraft').value;
   if(!topic&&!draft.trim())return toast('Add a topic or some text first.');
@@ -1303,14 +1328,14 @@ function foldIndex(text,width){liMeasure.style.width=width+'px';liMeasure.textCo
   let lo=0,hi=text.length;while(lo<hi){const mid=(lo+hi+1)>>1;liMeasure.textContent=text.slice(0,mid)+'…more';if(liMeasure.offsetHeight<=max+1)lo=mid;else hi=mid-1}return lo}
 const prevT={};
 function renderPreview(el,x,text,img){clearTimeout(prevT[el.id]);prevT[el.id]=setTimeout(()=>drawPreview(el,x,text,img),120)}
-function drawPreview(el,x,text,img){if(!el||!x)return;const inner=LI_W[liMode]-34;const t=text||'';
+function drawPreview(el,x,text,img){if(!el||!x)return;const inner=LI_W[liMode]-34;const raw=text||'',t=plainOf(raw);
   const fold=foldIndex(t,inner),cut=fold<t.length;const firstLine=t.split('\n')[0];
   const AV={chris:'var(--chris)',nick:'var(--nick)'};
   el.innerHTML=`<div class="lipbar"><div class="seg" role="group" aria-label="Preview size"><button type="button" data-lim="desktop" class="${liMode==='desktop'?'on':''}">Desktop</button><button type="button" data-lim="phone" class="${liMode==='phone'?'on':''}">Phone</button></div>
     <span class="lipstat">${t.trim()?cut?`<b>${fold}</b> characters show before "…more"${fold<80?' <span class="warn">— the hook is very short</span>':''}`:'The whole post shows without "…more"':'Start writing to see the preview'}</span></div>
     <div class="licard" style="width:${LI_W[liMode]}px"><div class="lh"><div class="av" style="background:${AV[x]}">${esc(EXEC[x].split(' ').map(w=>w[0]).join(''))}</div><div><div class="nm">${esc(EXEC[x])}</div><div class="hd">Cybrary · 1st</div><div class="hd">Now · 🌐</div></div></div>
-    <div class="tx">${t.trim()?esc(cut?t.slice(0,fold).replace(/\s+$/,''):t)+(cut?'<span class="more" data-liexp>…more</span>':''):'<span class="empty2">Your post appears here.</span>'}</div>${img?`<img src="${esc(img)}" alt="">`:''}</div>`;
-  el.querySelector('[data-liexp]')?.addEventListener('click',()=>{el.querySelector('.tx').textContent=t});
+    <div class="tx">${t.trim()?boldHtml(raw,cut?t.slice(0,fold).replace(/\s+$/,'').length:Infinity)+(cut?'<span class="more" data-liexp>…more</span>':''):'<span class="empty2">Your post appears here.</span>'}</div>${img?`<img src="${esc(img)}" alt="">`:''}</div>`;
+  el.querySelector('[data-liexp]')?.addEventListener('click',()=>{el.querySelector('.tx').innerHTML=boldHtml(raw)});
   el.querySelectorAll('[data-lim]').forEach(b=>b.onclick=()=>{liMode=b.dataset.lim;try{localStorage.setItem('desk-limode',liMode)}catch(e){}drawAllPreviews()})}
 async function drawAllPreviews(){if($('#cPrev')&&!$('#sub-original').hidden)drawPreview($('#cPrev'),cx,$('#cDraft').value,cFile?URL.createObjectURL(cFile):'');
   if(cur&&$('#drawer').classList.contains('on')){const img=cur.image_path?await api.imageUrl(cur.image_path):'';drawPreview($('#pPrev'),cur.exec,$('#pDraft').value,img)}}
@@ -1397,7 +1422,7 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
   $('#pSrc').style.display=p.kind==='response'?'':'none';
   if(full&&p.kind==='response'){const ta=$('#pSrcText');requestAnimationFrame(()=>{ta.style.height='';ta.style.height=Math.min(ta.scrollHeight+4,innerHeight*.7)+'px'})}
   const u=safeUrl(p.source_url);$('#pOpen').style.display=u?'':'none';if(u)$('#pOpen').href=u;
-  $('#pCount').textContent=`${(p.draft||'').length} / 3,000 characters`;
+  $('#pCount').textContent=charCount(p.draft);
   const du=safeUrl(p.doc_url);$('#pDocLink').hidden=!du;if(du)$('#pDocLink').href=du;
   $('#pDocWait').hidden=!!du||!!p.legacy_doc||DEMO||!(p.draft||'').trim();
   if(p._pending){imgShown='~pending';$('#pImg').innerHTML='<span class="muted small">You can add an image once you start writing.</span>'}
@@ -1531,7 +1556,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
   else if(d.act==='scheduled')edit('status','scheduled');
   else if(d.act==='live'&&isFuture(cur.posted_date)){const p=cur;openModal('Did this post go out today?',`Its post date is ${fmt(p.posted_date)}, and a post can only be Live once its date has come. It switches to Live on that day by itself. If it actually went out today, change its post date to today.`,null,[{label:'Yes, it went out today',pri:true,fn:async()=>{if(cur!==p)return;const t=todayIso();edit('posted_date',t);$('#pPosted').value=t;edit('status','live');toast(cur.live_url?'Marked live today.':'Marked live today. Paste the live link so its engagement gets tracked.')}}])}
   else if(d.act==='live'){if(!cur.posted_date){cur.posted_date=iso(new Date());dirty.posted_date=cur.posted_date;$('#pPosted').value=cur.posted_date}edit('status','live');toast(cur.live_url?'Marked live. Its reactions and comments get checked tomorrow.':'Marked live. Paste the live link so its engagement gets tracked.')}
-  else if(d.act==='copy'){try{await navigator.clipboard.writeText(cur.draft||'');toast('Post text copied')}catch(err){openModal('Post text','Select and copy.',cur.draft||'',[])}}
+  else if(d.act==='copy'){if(await copyPost(cur.draft||''))toast(plainOf(cur.draft)!==(cur.draft||'')?'Post text copied with bold. Paste it into LinkedIn.':'Post text copied');else openModal('Post text','Select and copy.',plainOf(cur.draft),[])}
   else if(d.act==='del')openModal('Delete this post?','This removes it and its notes and comments for everyone. Within about 5 minutes, its row in the tracker sheet is deleted too, and if the app created its Google Doc, that Doc goes to the Drive trash (restorable for 30 days). Older Docs are never touched.',null,[{label:'Delete',pri:true,fn:async()=>{const id=cur.id;closeDrawer();await api.deletePost(id);renderAll();toast('Deleted')}}]);
   else if(d.close!==undefined)closeDrawer();
   else if(d.delm){await api.deleteMember(d.delm);renderTeam()}
@@ -1750,8 +1775,8 @@ function pubTime(p){for(const m of metricsFor(p.id).slice().reverse()){const t=m
 function hourOf(t){const m=String(t).match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i);if(!m)return null;let h=+m[1];if(m[3]){h=h%12+(/pm/i.test(m[3])?12:0)}return h}
 const WW={
   image:{label:'Image',note:'Posts with an image attached in the app, against text-only posts.',order:['With an image','Text only'],of:p=>p.image_path?'With an image':'Text only'},
-  opening:{label:'Opening line',note:'Length of the first line, the part people read before deciding to click "…more".',order:['Short (under 70 characters)','Medium (70–140)','Long (over 140)'],of:p=>{const l=((p.draft||'').split('\n').find(x=>x.trim())||'').trim().length;return !l?null:l<70?'Short (under 70 characters)':l<=140?'Medium (70–140)':'Long (over 140)'}},
-  length:{label:'Post length',note:'Words in the whole post.',order:['Short (under 100 words)','Medium (100–200)','Long (over 200)'],of:p=>{const w=(p.draft||'').trim().split(/\s+/).filter(Boolean).length;return !w?null:w<100?'Short (under 100 words)':w<=200?'Medium (100–200)':'Long (over 200)'}},
+  opening:{label:'Opening line',note:'Length of the first line, the part people read before deciding to click "…more".',order:['Short (under 70 characters)','Medium (70–140)','Long (over 140)'],of:p=>{const l=((plainOf(p.draft)).split('\n').find(x=>x.trim())||'').trim().length;return !l?null:l<70?'Short (under 70 characters)':l<=140?'Medium (70–140)':'Long (over 140)'}},
+  length:{label:'Post length',note:'Words in the whole post.',order:['Short (under 100 words)','Medium (100–200)','Long (over 200)'],of:p=>{const w=plainOf(p.draft).trim().split(/\s+/).filter(Boolean).length;return !w?null:w<100?'Short (under 100 words)':w<=200?'Medium (100–200)':'Long (over 200)'}},
   day:{label:'Day',note:'Day of the week the post went out.',order:DOW,of:p=>p.posted_date?DOW[pd(p.posted_date).getDay()]:null},
   time:{label:'Time of day',note:'Only posts with a single-post LinkedIn export, which is the only place the time comes from.',order:['Before 10 am','10 am – 1 pm','After 1 pm'],of:p=>{const h=hourOf(pubTime(p)||'');return h==null?null:h<10?'Before 10 am':h<13?'10 am – 1 pm':'After 1 pm'}},
   topic:{label:'Topic',note:'Topics tagged on each post. A post with several topics counts toward each one.',order:x=>Object.keys(TOPICS[x]||{}),multi:true,sort:true,of:p=>postTopics(p)},
@@ -1772,7 +1797,7 @@ $('#pfBody').addEventListener('click',e=>{const b=e.target.closest('[data-ww]');
 /* ---------------- team heads-up ---------------- */
 const ampList=()=>{const v=S.settings.amplify_emails;return (Array.isArray(v)?v:String(v||'').split(/[\s,;]+/)).map(x=>String(x).trim()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))};
 const ampAsked=new Set();let ampT=null;
-function ampMessage(p){const first=((p.draft||'').trim().split('\n').find(l=>l.trim())||'').trim();const open=first.length>220?first.slice(0,217).replace(/\s+\S*$/,'')+'…':first;
+function ampMessage(p){const first=(plainOf(p.draft).trim().split('\n').find(l=>l.trim())||'').trim();const open=first.length>220?first.slice(0,217).replace(/\s+\S*$/,'')+'…':first;
   return {subject:`New post from ${EXEC[p.exec]}: worth a look in the next hour`,
     body:`Hi,\n\n${EXEC[p.exec]} just posted on LinkedIn${p.kind==='response'&&p.source_author?`, responding to ${p.source_author}`:''}:\n\n${open?`"${open}"\n\n`:''}${p.live_url}\n\nIf it's relevant to your work, a reaction or a comment in the next hour or so helps LinkedIn show it to more people. A sentence or two from your own experience counts for much more than "Great post!".\n\nThanks,\n${me.name||'The content team'}`}}
 function askAmplify(p,force){const list=ampList();
