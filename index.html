@@ -392,6 +392,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
 <section class="view" id="v-perf">
   <div class="head"><div><h2>Performance</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg" id="pfRange" role="group" aria-label="Posted in"><button type="button" data-r="30">Last 30 days</button><button type="button" data-r="90">Last 90 days</button><button type="button" data-r="all">All</button></div><button id="impBtn">Import LinkedIn export</button></div></div>
   <div id="pfStatus"></div>
+  <div id="pfNote"></div>
   <div id="impBox" class="imp" hidden></div>
   <div class="tabs pftabs" id="pfTabs" role="tablist" aria-label="Performance"></div>
   <div id="pfBody"></div>
@@ -865,6 +866,7 @@ function renderWeek(){
   const attn=visible().filter(p=>['changes_requested','approved','drafting','idea'].includes(p.status)&&!inWeek(p,m)).sort((a,b)=>(a.planned_date||'9').localeCompare(b.planned_date||'9'));
   const nl=canWrite()?visible().filter(needsLink).sort((a,b)=>b.posted_date.localeCompare(a.posted_date)):[];
   q+=nl.length?`<div class="queue overdue" style="margin:0 0 24px"><h3>Live now: add the live link</h3><p class="muted small" style="margin:-4px 0 10px">These went out on their post date. Open each one on LinkedIn, copy its link (the ••• menu > Copy link to post) and paste it into <b>Live post link</b>, so its reactions and comments get tracked.</p>${nl.map(linkRow).join('')}</div>`:'';
+  q+=importNote();
   q+=waitingQueue(me.role==='approver'?[me.exec]:(execF==='all'?['chris','nick']:[execF]),me.role==='approver'?'Comments waiting for your reply':'Comments waiting for a reply');
   $('#approvalQ').innerHTML=q;
   $('#attnQ').innerHTML=attn.length?`<h3>Coming up and in progress</h3>${attn.slice(0,12).map(rowHtml).join('')}`:'';
@@ -1564,6 +1566,7 @@ function renderPerf(){if(!$('#pfBody'))return;
   const execs=execF==='all'?['chris','nick']:[execF];
   const needLink=canWrite()?visible().filter(needsLink).sort((a,b)=>b.posted_date.localeCompare(a.posted_date)):[];
   const waiting=waitingComments(execs);
+  $('#pfNote').innerHTML=imp?'':importNote();
   const counts={posts:needLink.length,comments:waiting.length};
   $('#pfTabs').innerHTML=PFTABS.map(([k,l])=>`<button type="button" role="tab" data-pt="${k}" class="${pfTab===k?'on':''}" aria-selected="${pfTab===k}" tabindex="${pfTab===k?0:-1}">${esc(l)}${counts[k]?`<b title="${k==='posts'?'Live posts missing their link':'Comments waiting for a reply'}">${counts[k]}</b>`:''}</button>`).join('');
   $('#pfRange').hidden=pfTab==='comments';
@@ -1639,6 +1642,16 @@ function demoMetrics(){const out=[];let seed=7;const rnd=()=>(seed=(seed*9301+49
     if(age>7&&rnd()>.3)out.push({id:'dm'+out.length,post_id:p.id,source:'linkedin_export',checkpoint:'export:demo',captured_at:new Date(pd(p.posted_date).getTime()+20*864e5).toISOString(),impressions:Math.round(base*(25+rnd()*30)),members_reached:Math.round(base*18),extra:{publish_time:['8:15 AM','11:24 AM','2:40 PM'][Math.floor(rnd()*3)]}})}
   return out}
 
+/* ---------------- monthly import reminder ---------------- */
+function lastImport(x){let t='';for(const m of S.metrics){if(m.source!=='linkedin_export'||String(m.captured_at)<=t)continue;if(x){const p=postOf(m.post_id);if(!p||p.exec!==x)continue}t=String(m.captured_at)}return t?new Date(t):null}
+function importDueFor(){if(!canWrite()||S.metricsOff)return [];const now=new Date(),som=new Date(now.getFullYear(),now.getMonth(),1);
+  return ['chris','nick'].filter(x=>{const last=lastImport(x);if(last)return last<som;return S.posts.some(p=>p.exec===x&&p.status==='live'&&p.posted_date&&pd(p.posted_date)<som)})}
+function importNote(){const due=importDueFor();if(!due.length)return '';const last=lastImport(),now=new Date();
+  const month=new Date(now.getFullYear(),now.getMonth()-1,1).toLocaleDateString(undefined,{month:'long'});
+  const who=due.length===2?"Chris's and Nick's":`${FIRST[due[0]]}'s`;
+  return `<div class="queue impnote" style="margin:0 0 24px"><h3>Time to import ${esc(month)}'s LinkedIn analytics</h3><p class="muted small" style="margin:-4px 0 10px">Still to do: ${esc(who)} export. ${last?`Last import: ${esc(last.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))}.`:'No LinkedIn export has been imported yet.'} Signed in to LinkedIn as each exec, export the post analytics and import them here. This adds impressions and engagement rate.</p><button type="button" class="pri" data-impnow>Import now</button></div>`}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-impnow]'))return;if(!location.hash.startsWith('#perf'))location.hash='perf';setTimeout(()=>{const d=importDueFor();imp=null;$('#impBtn').click();if(d.length===1&&imp.exec!==d[0]){imp={exec:d[0]};renderImp()}},60)});
+
 /* ---------------- import a LinkedIn analytics export ---------------- */
 let imp=null;
 const loadXlsx=()=>window.XLSX?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(Error('Couldn\'t load the spreadsheet reader. Check your connection and try again.'));document.head.appendChild(s)});
@@ -1680,10 +1693,10 @@ function renderImp(){const box=$('#impBox');if(!imp){box.hidden=true;return}box.
       ${cols.map(([f,l])=>`<td class="n" data-l="${l}">${nf(r[f])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="row2"><button type="button" class="pri" data-imp="save" ${ok?'':'disabled'}>Save numbers for ${ok} post${ok===1?'':'s'}</button><span class="muted small">Saving again later just updates the numbers.</span></div>`}
   box.innerHTML=h}
-$('#impBtn').onclick=()=>{imp=imp||{exec:execF==='nick'?'nick':'chris'};renderImp();$('#impBox').scrollIntoView({block:'nearest'})};
+$('#impBtn').onclick=()=>{imp=imp||{exec:execF==='nick'?'nick':'chris'};$('#pfNote').innerHTML='';renderImp();$('#impBox').scrollIntoView({block:'nearest'})};
 $('#impBox').addEventListener('click',async e=>{const b=e.target.closest('[data-ix],[data-imp]');if(!b)return;
   if(b.dataset.ix){if(imp.exec!==b.dataset.ix){imp={exec:b.dataset.ix}}renderImp();return}
-  if(b.dataset.imp==='close'){imp=null;renderImp();return}
+  if(b.dataset.imp==='close'){imp=null;renderImp();renderPerf();return}
   if(b.dataset.imp==='save'){b.disabled=true;const day=iso(new Date());const rows=[],links=[];
     for(const r of imp.rows){if(!r.pid)continue;const p=S.posts.find(q=>String(q.id)===String(r.pid));if(!p)continue;
       const key={post_id:p.id,source:'linkedin_export',checkpoint:'export:'+day};const old=S.metrics.find(m=>String(m.post_id)===String(p.id)&&m.source===key.source&&m.checkpoint===key.checkpoint)||{};
