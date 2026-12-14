@@ -851,7 +851,7 @@ function renderWeek(){
   $('#weekGrid').innerHTML=execs.map(x=>{
     const ps=S.posts.filter(p=>p.exec===x&&inWeek(p,m));
     const slot=k=>{const p=ps.find(q=>q.kind===k);const kl=k==='original'?'Original':'Response';
-      if(!p)return `<div class="slot"><span class="kind">${kl}</span><span class="muted">Nothing planned yet</span>${canWrite()?`<button data-add="${x}:${k}">Add</button>`:'<span></span>'}</div>`;
+      if(!p)return `<div class="slot"><span class="kind">${kl}</span><span class="muted">Nothing planned yet</span>${canWrite()?`<button data-add="${x}:${k}" title="${k==='original'?`Write ${FIRST[x]}'s original in New post`:`Find a post for ${FIRST[x]} to respond to`}">Add</button>`:'<span></span>'}</div>`;
       return `<div class="slot"><span class="kind">${kl}</span><span class="t" data-open="${esc(p.id)}">${esc(postTitle(p))}</span>${chip(p.status)}<span class="meta">${esc(fmt(p.planned_date))}${p.week?' · Week '+esc(p.week):''}${p.status==='changes_requested'?' · '+esc(FIRST[x])+' asked for changes':''}</span><div style="grid-column:1/4">${stepsBar(p.status)}</div></div>`};
     const ready=ps.filter(p=>SENDABLE.includes(p.status));
     const sendBtn=canWrite()&&ready.length?`<button type="button" class="use x-${x} wk-send" data-weeksend="${x}">${ready.length===1?'Send for approval':`Send ${ready.length===2?'both':ready.length} for approval`}</button>`:'';
@@ -1162,6 +1162,22 @@ async function setPostImage(p,file){const old=p.image_path;let path=null;
   if(file){toast('Uploading image…');path=await api.uploadImage(p.id,file)}
   await api.savePost({id:p.id,image_path:path});if(old)api.removeImage(old).catch(()=>{});
   cur=S.posts.find(x=>x.id===p.id)||cur;cur.image_path=path;drawImg($('#pImg'),path,canWrite(),{pick:f=>setPostImage(cur,f),remove:()=>setPostImage(cur,null)});toast(file?'Image added':'Image removed')}
+
+/* This week's Add buttons: an original opens New post > Original for that exec (with the news panel),
+   a response opens New post > Reposts filtered to that exec (with the found LinkedIn posts) */
+function addFromWeek(x,k){
+  if(k==='original'){
+    const busy=$('#cTopic').value.trim()||$('#cDraft').value.trim();
+    if(busy&&cx!==x)toast(`The Original box already has an unsaved draft for ${FIRST[cx]}. Save or clear it first, then switch to ${FIRST[x]}.`);
+    else if(cx!==x){cx=x;$$('#cExec button').forEach(b=>b.classList.toggle('on',b.dataset.x===x));cDateTouched=false;saveLocal()}
+    location.hash='original';
+    setTimeout(()=>{composerDefaults();const f=$('#cTopic');if(f&&!busy)f.focus({preventScroll:true})},50);
+  }else{
+    if(execF!==x){const b=$(`#execSeg button[data-x="${x}"]`);if(b)b.click()}
+    location.hash='reposts';
+    setTimeout(()=>toast(`Showing reposts for ${FIRST[x]}. Pick one and click Use for ${FIRST[x]}.`),50);
+  }
+}
 
 /* ---------------- original composer ---------------- */
 let cx='chris',cFile=null,cDateTouched=false;
@@ -1503,7 +1519,7 @@ document.addEventListener('click',async e=>{const ws=e.target.closest('[data-wee
   const d=t.dataset;
   try{
   if(d.open){const p=S.posts.find(x=>String(x.id)===d.open);if(p)openPost(p)}
-  else if(d.add){const [x,k]=d.add.split(':');createPost(x,k)}
+  else if(d.add){const [x,k]=d.add.split(':');addFromWeek(x,k)}
   else if(d.use){const i=d.use.lastIndexOf(':');await useFind(d.use.slice(0,i),d.use.slice(i+1))}
   else if(d.fs){const i=d.fs.lastIndexOf(':');await api.updateFind(d.fs.slice(0,i),{state:d.fs.slice(i+1)});renderFinds();nav()}
   else if(d.more!==undefined)t.classList.toggle('open');
