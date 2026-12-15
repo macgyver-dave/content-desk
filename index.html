@@ -83,6 +83,7 @@ nav a b{background:var(--acc);color:var(--acc-ink);border-radius:99px;font-size:
 #demo select{width:auto;padding:2px 6px;font-size:13px;background:var(--acc);color:var(--acc-ink);border-color:currentColor;margin-inline-start:6px}
 </style>
 <div id="demo">Demo mode: sample data stored only in this browser tab. <label style="display:inline;color:inherit">Preview as <select id="demoRole"><option value="admin">You (admin)</option><option value="chris">Chris (approver)</option><option value="nick">Nick (approver)</option><option value="viewer">MacGyver viewer</option></select></label></div>
+<div id="updPill" role="status" aria-live="polite"><i></i><span>Updating</span></div>
 <header>
   <div class="bar">
     <div class="brand"><img class="logo" src="favicon.svg" alt="" width="30" height="30"><h1>Cybrary content desk</h1></div>
@@ -646,6 +647,10 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
 .cal .cf{display:flex;justify-content:space-between;margin-top:8px}
 .cal .cf button{min-height:34px;padding:4px 10px;border-color:transparent;background:transparent;font-size:14px;font-weight:600}
 .cal .cf button:hover{background:var(--panel)}
+#updPill{position:fixed;top:14px;left:50%;translate:-50% -8px;z-index:40;display:flex;align-items:center;gap:7px;padding:5px 12px 5px 10px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;line-height:16px;box-shadow:0 4px 14px rgb(0 0 0/.15);opacity:0;pointer-events:none;transition:opacity .15s,translate .15s}
+#updPill.on{opacity:1;translate:-50% 0}
+#updPill i{width:7px;height:7px;border-radius:50%;background:var(--bg);animation:updPulse 1s ease-in-out infinite}
+@keyframes updPulse{0%,100%{opacity:1;scale:1}50%{opacity:.3;scale:.65}}
 #toast{position:fixed;inset-block-end:20px;inset-inline-start:50%;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:30;display:none;max-width:90vw}
 #modal{position:fixed;inset:0;display:none;place-items:center;background:#0007;z-index:25;padding:16px}
 #modal.on{display:grid}
@@ -853,6 +858,12 @@ function nav(){
   const v=$('.view.on');if(v)$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v.id.slice(2)));
   const rc=$('#repCount');rc.hidden=!newFinds;rc.textContent=newFinds;
 }
+let updating=false;
+async function refreshData(){if(updating)return;updating=true;const pill=$('#updPill');pill.classList.add('on');const t0=Date.now();
+  try{if(api.load)await api.load();renderAll();if(cur)refreshDrawer(false)}catch(err){toast("Couldn't update: "+(err.message||err))}
+  finally{setTimeout(()=>{pill.classList.remove('on');updating=false},Math.max(0,700-(Date.now()-t0)))}}
+$('#nav').addEventListener('click',e=>{const a=e.target.closest('a[data-v]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;const v=$('.view.on');
+  if(v&&v.id.slice(2)===a.dataset.v&&!location.hash.startsWith('#post-')){e.preventDefault();refreshData()}});
 function route(){
   let h=location.hash.slice(1);
   if(h.startsWith('post-')){if(!$('.view.on'))show('week');if(cur&&String(cur.id)===h.slice(5))return;const p=S.posts.find(x=>String(x.id)===h.slice(5));if(p)openPost(p,true);return}
