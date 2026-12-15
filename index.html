@@ -482,7 +482,7 @@ table.team td:last-child .you{display:inline-block;padding:4px 12px;font-size:14
   <section id="mailSec">
     <h3>Approval emails</h3>
     <p class="muted small" style="margin:0">What Chris and Nick get when you send posts for approval or remind them. When you send several of one person's posts at once, they get the "several posts" email. Click a placeholder to insert it where your cursor is; it's filled in for each post.</p>
-    <div class="opt" style="display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:14px 0 4px"><label for="fbTo" style="margin:0;font-weight:600;color:var(--ink);font-size:15px">Change requests go to</label><input id="fbTo" type="email" placeholder="you@macgyvermarketing.com"><button type="button" id="fbSave">Save</button></div>
+    <div class="opt" style="display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:14px 0 4px"><label for="fbTo" style="margin:0;font-weight:600;color:var(--ink);font-size:15px">Change requests go to</label><input id="fbTo" type="email" placeholder="you@macgyvermarketing.com"><button type="button" id="fbSave">Save</button><label for="apTo" style="margin:0;font-weight:600;color:var(--ink);font-size:15px">Approvals go to</label><input id="apTo" type="email" placeholder="Leave blank for no approval emails"><button type="button" id="apSave">Save</button></div>
     <p class="muted small" style="margin:0 0 8px">When Chris or Nick click Request changes, this address gets an email with their note and every comment on the draft.</p>
     <div id="tplList"></div>
   </section>
@@ -1149,6 +1149,11 @@ $('#fbSave').onclick=async()=>{const v=$('#fbTo').value.trim();if(!/^[^@\s]+@[^@
   if(!S.members.some(m=>m.email.toLowerCase()===v.toLowerCase()))return toast('That address has to be on the team list.');
   try{await api.saveSetting('feedback_email',v);toast('Change requests will go to '+v)}catch(e){toast(e.message)}};
 
+$('#apSave').onclick=async()=>{const v=$('#apTo').value.trim();
+  if(v&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))return toast('Enter an email address, or leave it blank to turn these off.');
+  if(v&&!S.members.some(m=>m.email.toLowerCase()===v.toLowerCase()))return toast('That address has to be on the team list.');
+  try{await api.saveSetting('approved_email',v);toast(v?'Approval emails will go to '+v:'Approval emails are off')}catch(e){toast(e.message)}};
+
 /* ---------------- news sources editor ---------------- */
 const NEWS_DEFAULT=[["SecurityWeek: AI","https://www.securityweek.com/category/artificial-intelligence/"],["Tech.co: Privacy & Security","https://tech.co/tag/privacy-security"],["Cybernews: AI","https://cybernews.com/ai-news/"],["BleepingComputer","https://www.bleepingcomputer.com/"],["The Hacker News","https://thehackernews.com/"],["Dark Reading","https://www.darkreading.com/"],["The Record","https://therecord.media/"],["CyberScoop","https://cyberscoop.com/"],["Cybersecurity Dive","https://www.cybersecuritydive.com/"],["CSO Online","https://www.csoonline.com/"],["Help Net Security","https://www.helpnetsecurity.com/"],["Infosecurity Magazine","https://www.infosecurity-magazine.com/"],["Krebs on Security","https://krebsonsecurity.com/"],["ISC2 Insights","https://www.isc2.org/insights"]].map(([name,url])=>({name,url}));
 const sources=()=>Array.isArray(S.settings.news_sources)&&S.settings.news_sources.length?S.settings.news_sources:NEWS_DEFAULT;
@@ -1599,7 +1604,7 @@ document.addEventListener('click',async e=>{const ra=e.target.closest('[data-rem
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(openPop){closePop();return}if($('#modal').classList.contains('on'))closeModal();else closeDrawer()}});
 addEventListener('beforeunload',()=>flush());
 
-function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();renderPerf();$('#trackSec').hidden=$('#ampSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTrack();renderAmp()}$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();renderSnippets();if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#snipSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;renderSetNav();
+function renderAll(){renderWeek();renderBoard();renderFinds();renderOriginals();renderNews();renderHistory();renderPerf();$('#trackSec').hidden=$('#ampSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTrack();renderAmp()}$('#composer').hidden=!canWrite();$$('.tabs a[data-sub=original]').forEach(a=>a.hidden=!canWrite());if(me.role==='admin')renderTeam();$('#teamSec').hidden=me.role!=='admin';$('#mailSec').hidden=me.role!=='admin';if(me.role==='admin'){renderTplEditor();renderSources();renderSnippets();if(document.activeElement!==$('#apTo'))$('#apTo').value=S.settings.approved_email??'';if(document.activeElement!==$('#fbTo'))$('#fbTo').value=S.settings.feedback_email||(S.members.filter(m=>m.role==='admin')[0]||{}).email||''}$('#newsSec').hidden=me.role!=='admin';$('#snipSec').hidden=me.role!=='admin';$('#sWho').textContent=me.email?`Signed in as ${me.email}`:'Demo mode';$('#signOut2').hidden=DEMO;renderSetNav();
   $('#who').textContent=me.name?`${me.name} · ${ROLE[me.role]}${me.exec?' for '+FIRST[me.exec]:''}`:'';nav()}
 
 /* ---------------- performance (engagement tracking) ---------------- */
