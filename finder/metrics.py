@@ -114,7 +114,13 @@ def go_live(url, key, today):
     """Scheduled posts whose post date has come (in the last 2 weeks) are live now."""
     # only recent posts, so older tracker history marked "Posted/Scheduled" is left as it is
     since = (today - timedelta(days=14)).isoformat()
-    rows = sb_patch(url, key, f"posts?status=eq.scheduled&posted_date=lte.{today.isoformat()}&posted_date=gte.{since}", {"status": "live"})
+    cand = sb_get(url, key, f"posts?select=*&status=eq.scheduled&posted_date=lte.{today.isoformat()}&posted_date=gte.{since}") or []
+    rows = []
+    for p in cand:
+        # a post with a time today is switched by the database at that minute (update_15), not here
+        if p.get("posted_time") and p.get("posted_date") == today.isoformat():
+            continue
+        rows += sb_patch(url, key, f"posts?id=eq.{p['id']}&status=eq.scheduled", {"status": "live"}) or []
     for r in rows:
         print(f"   Now live: {NAMES.get(r.get('exec'), r.get('exec'))} {r.get('posted_date')} {r.get('topic') or ''}")
     return len(rows)
@@ -132,11 +138,13 @@ def link_reminders(url, key, cfg, settings, today):
     """Email a reminder for live posts that still have no live link: on the post date, then once more later."""
     first, again = cfg["link_reminder_days"][0], cfg["link_reminder_days"][-1]
     since = (today - timedelta(days=7)).isoformat()
-    posts = sb_get(url, key, "posts?select=id,exec,kind,week,topic,source_author,posted_date,link_reminders"
+    posts = sb_get(url, key, "posts?select=*"
                    f"&status=eq.live&live_url=is.null&posted_date=gte.{since}&posted_date=lte.{today.isoformat()}&order=posted_date") or []
     due = []
     for p in posts:
         age, n = (today - to_date(p["posted_date"])).days, p.get("link_reminders") or 0
+        if age == 0 and p.get("posted_time"):
+            continue  # the database emails at the scheduled minute instead
         if (n == 0 and age >= first) or (n == 1 and age >= again):
             due.append(p)
     if not due:
