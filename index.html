@@ -682,7 +682,7 @@ button.del:hover,button.del:focus-visible{background:var(--bad);border-color:var
   <div class="cmts" id="pCmts"></div></div>
   <div class="imgbox" id="pImg"></div>
   <div class="grid">
-    <div class="dt2" style="grid-column:span 2"><div><label for="pPosted">Post date <span class="muted" style="font-weight:400">(scheduled or posted)</span></label><input id="pPosted" type="date"></div><div><label for="pPostTime">Time <span class="muted" style="font-weight:400">(ET)</span></label><input id="pPostTime" type="time" step="60" title="When it's scheduled to go out on LinkedIn. You get an email the minute it goes live."></div></div>
+    <div class="dt2" style="grid-column:span 2"><div><label for="pPosted">Post date <span class="muted" style="font-weight:400">(scheduled or posted)</span></label><input id="pPosted" type="date"></div><div><label for="pPostTime">Time <span class="muted" style="font-weight:400">(ET)</span></label><select id="pPostTime" title="When it's scheduled to go out on LinkedIn. You get an email the minute it goes live."></select></div></div>
     <div style="grid-column:1/-1"><label for="pLive">Live post link</label><input id="pLive" type="url" placeholder="https://www.linkedin.com/posts/…"></div>
   </div>
   <div id="pPerf"></div>
@@ -744,10 +744,11 @@ const appLink=id=>location.href.split('#')[0]+'#post-'+id;
 const todayIso=()=>iso(new Date());
 const isFuture=d=>!!d&&d>todayIso();
 /* post times are Eastern time */
+$('#pPostTime').innerHTML='<option value="">No time</option>'+[...Array(96)].map((_,i)=>{const v=`${String(i/4|0).padStart(2,'0')}:${String(i%4*15).padStart(2,'0')}`;return `<option value="${v}">${fmtTime(v)}</option>`}).join('');
 function etToDate(d,t){const [y,m,dd]=d.split('-').map(Number),[h,mi]=String(t).split(':').map(Number);const g=Date.UTC(y,m-1,dd,h,mi);
   const off=x=>{const o=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(x)).map(a=>[a.type,a.value]));return Date.UTC(+o.year,o.month-1,+o.day,+o.hour,+o.minute)-x};
   return new Date(g-off(g-off(g)))}
-const fmtTime=t=>{if(!t)return '';const [h,m]=String(t).split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+function fmtTime(t){if(!t)return '';const [h,m]=String(t).split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`}
 const laterToday=p=>!!(p.posted_time&&p.posted_date===todayIso()&&etToDate(p.posted_date,p.posted_time)>new Date());
 const needsLink=p=>!p.live_url&&!!p.posted_date&&(p.status==='live'||p.status==='scheduled')&&!isFuture(p.posted_date)&&!laterToday(p)&&(new Date(todayIso())-new Date(p.posted_date))/864e5<=14;
 
@@ -1444,7 +1445,7 @@ function refreshDrawer(full){const p=S.posts.find(x=>x.id===cur.id)||cur;cur=p;c
   $('#drawer .pane').className='pane x-'+p.exec;$('#pWho').innerHTML=xchip(p.exec,p.kind==='response'?'Repost for ':'Original for ');
   $('#pTitle').textContent=headTitle(p);$('#pDoc').textContent=docTitle(p);
   $('#pPostTime').parentElement.hidden=!DEMO&&S.posts.length>0&&!('posted_time' in S.posts[0]);
-  if(full)for(const [id,k] of Object.entries(F)){const el=$('#'+id);if(document.activeElement!==el)el.value=k==='posted_time'?(p[k]||'').slice(0,5):p[k]??'';if(id==='pDraft'){el.disabled=false;el.readOnly=!w}else el.disabled=!w}
+  if(full)for(const [id,k] of Object.entries(F)){const el=$('#'+id);if(document.activeElement!==el){if(k==='posted_time'){const v=(p[k]||'').slice(0,5);if(v&&!el.querySelector(`option[value="${v}"]`))el.insertAdjacentHTML('beforeend',`<option value="${v}">${fmtTime(v)}</option>`);el.value=v}else el.value=p[k]??''}if(id==='pDraft'){el.disabled=false;el.readOnly=!w}else el.disabled=!w}
   sizeDraft();drawMarks();
   topicBox($('#pTopicsBox'),p,w&&!p._pending||w,list=>{edit('topics',list)});
   (async()=>{const img=p.image_path?await api.imageUrl(p.image_path):'';renderPreview($('#pPrev'),p.exec,$('#pDraft').value,img)})();
